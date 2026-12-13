@@ -11,6 +11,7 @@ export type TaskFn = (page: Page, args?: Record<string, unknown>) => Promise<voi
 /** 通过 UI 确保未登录状态后打开登录弹窗 */
 async function openLoginDialog(page: Page): Promise<void> {
   await page.goto("/")
+  await page.waitForLoadState("networkidle")
 
   // 等待 header 中任一按钮出现（"登录/注册" 或 "退出"）
   const loginBtn = page.getByRole("button", { name: /登录/ })
@@ -25,12 +26,20 @@ async function openLoginDialog(page: Page): Promise<void> {
 
   // 点击登录按钮打开弹窗（SSR 按钮可能未水合，重试直到弹窗出现）
   const dialog = page.getByRole("dialog")
+  let lastClickError: unknown
   for (let i = 0; i < 10; i++) {
-    await loginBtn.click()
-    if (await dialog.isVisible().catch(() => false)) break
-    await page.waitForTimeout(1000)
+    try {
+      await loginBtn.click({ timeout: 5_000 })
+      await dialog.waitFor({ state: "visible", timeout: 1_000 })
+      return
+    } catch (error) {
+      lastClickError = error
+      // Header 首次加载配置时可能替换按钮，下一轮重新定位。
+    }
   }
-  await dialog.waitFor({ state: "visible", timeout: 10_000 })
+  throw lastClickError instanceof Error
+    ? lastClickError
+    : new Error("登录弹窗未能打开")
 }
 
 /**

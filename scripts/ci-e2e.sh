@@ -29,6 +29,11 @@ export GATEWAY_ENV_FILE="$CI_ENV_DIR/gateway.env"
 export DB_ENV_FILE="$CI_ENV_DIR/db.env"
 
 cleanup() {
+  local log_dir="${E2E_OUTPUT_DIR:-$PWD/test-results/ci-e2e/artifacts}"
+  mkdir -p "$log_dir"
+  # 失败时保留一次性容器日志，避免 502/进程重启无法诊断。
+  docker compose -f docker-compose.yml logs --no-color --tail=1000 app db \
+    > "$log_dir/containers.log" 2>&1 || true
   docker compose -f docker-compose.yml down -v --remove-orphans || true
   rm -rf "$CI_ENV_DIR"
 }
