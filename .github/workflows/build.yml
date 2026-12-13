@@ -219,6 +219,7 @@ jobs:
       && needs.detect-changes.outputs.any == 'true'
       && !contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v5
@@ -326,7 +327,7 @@ jobs:
             # 拉取最新镜像（网络不稳定时最多重试 3 次），全部失败则中止。
             pull_ok=false
             for i in 1 2 3; do
-              if docker compose -f docker-compose.yml pull < /dev/null; then
+              if timeout --signal=TERM 180 docker compose -f docker-compose.yml pull < /dev/null; then
                 pull_ok=true
                 break
               fi
