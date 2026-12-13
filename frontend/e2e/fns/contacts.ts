@@ -31,8 +31,8 @@ export const expandContact: TaskFn = async (page) => {
   await page.goto("/admin/contacts")
   await page.getByRole("heading", { name: "联系人管理" }).waitFor({ timeout: 20_000 })
 
-  // 等待列表数据加载
-  const rows = page.locator("tbody tr")
+  // 只等待真实数据行，排除“加载中”和“暂无数据”的占位行。
+  const rows = page.locator("tbody tr.cursor-pointer")
   await rows.first().waitFor({ timeout: 15_000 })
 
   await rows.first().click()
@@ -57,7 +57,7 @@ export const markContactStatus: TaskFn = async (page, args) => {
   // 确保在联系人页面且面板已展开
   await page.goto("/admin/contacts")
   await page.getByRole("heading", { name: "联系人管理" }).waitFor()
-  const rows = page.locator("tbody tr")
+  const rows = page.locator("tbody tr.cursor-pointer")
   await rows.first().waitFor({ timeout: 15_000 })
   await rows.first().click()
 
@@ -95,7 +95,7 @@ export const addContactNote: TaskFn = async (page, args) => {
   // 确保在联系人页面且面板已展开
   await page.goto("/admin/contacts")
   await page.getByRole("heading", { name: "联系人管理" }).waitFor()
-  const rows = page.locator("tbody tr")
+  const rows = page.locator("tbody tr.cursor-pointer")
   await rows.first().waitFor({ timeout: 15_000 })
   await rows.first().click()
 
@@ -120,7 +120,7 @@ export const upgradeContactToStudent: TaskFn = async (page) => {
   // 确保在联系人页面且面板已展开
   await page.goto("/admin/contacts")
   await page.getByRole("heading", { name: "联系人管理" }).waitFor()
-  const rows = page.locator("tbody tr")
+  const rows = page.locator("tbody tr.cursor-pointer")
   await rows.first().waitFor({ timeout: 15_000 })
   await rows.first().click()
 
