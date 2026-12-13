@@ -55,7 +55,8 @@ jobs:
 
   production-image-and-e2e:
     needs: [backend-unit, frontend-unit-and-static-build, compose-config]
-    runs-on: ubuntu-latest
+    # Playwright 1.59 尚不支持 ubuntu-latest 当前的 26.04 依赖安装。
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
