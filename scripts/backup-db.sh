@@ -21,7 +21,8 @@ trap 'rm -f "$TEMP_FILE"' EXIT
 
 # 凭据只存在于 db 容器环境中，不写入命令行或日志。
 docker compose -f "$COMPOSE_FILE" exec -T db sh -c \
-  'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$TEMP_FILE"
+  'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
+  < /dev/null > "$TEMP_FILE"
 
 test -s "$TEMP_FILE"
 docker compose -f "$COMPOSE_FILE" exec -T db pg_restore --list \
