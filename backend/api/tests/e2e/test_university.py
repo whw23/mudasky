@@ -61,10 +61,14 @@ class TestUniversityCrud:
         )
         assert university["country"] == "英国"
         assert university["city"] == "伦敦"
-        assert university["programs"] == [
-            "计算机科学",
-            "数据科学",
-        ]
+        assert university["programs"] == []
+
+        # 专业通过独立的 programs 全量设置接口维护。
+        programs_resp = await superuser_client.post(
+            "/api/admin/web-settings/universities/list/detail/programs",
+            json={"university_id": university_id, "programs": []},
+        )
+        assert programs_resp.status_code == 204
         assert university["is_featured"] is True
 
         try:
@@ -85,11 +89,6 @@ class TestUniversityCrud:
                     "university_id": university_id,
                     "name": f"E2E 更新大学 {suffix}",
                     "city": "曼彻斯特",
-                    "programs": [
-                        "计算机科学",
-                        "数据科学",
-                        "人工智能",
-                    ],
                 },
             )
             assert update_resp.status_code == 200
@@ -99,7 +98,8 @@ class TestUniversityCrud:
                 == f"E2E 更新大学 {suffix}"
             )
             assert updated["city"] == "曼彻斯特"
-            assert len(updated["programs"]) == 3
+            # 专业不属于院校基础信息更新接口，保持独立接口设置的空列表。
+            assert updated["programs"] == []
 
         finally:
             # 4. 删除院校（清理）

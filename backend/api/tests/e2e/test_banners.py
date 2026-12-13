@@ -3,6 +3,7 @@
 import io
 
 import pytest
+from PIL import Image
 
 
 @pytest.mark.e2e
@@ -20,20 +21,15 @@ class TestBanners:
 
     async def test_upload_banner(self, superuser_client):
         """上传 Banner 图片后清理。"""
-        # 构造 1x1 PNG 图片
-        png_bytes = (
-            b"\x89PNG\r\n\x1a\n"
-            b"\x00\x00\x00\rIHDR\x00\x00\x00\x01"
-            b"\x00\x00\x00\x01\x08\x02\x00\x00\x00"
-            b"\x90wS\xde\x00\x00\x00\x0cIDATx"
-            b"\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05"
-            b"\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
-        )
+        # 生成有效的 1x1 PNG，避免 Pillow 在延迟解码时拒绝损坏数据。
+        png_buffer = io.BytesIO()
+        Image.new("RGB", (1, 1), "white").save(png_buffer, format="PNG")
+        png_bytes = png_buffer.getvalue()
         page_key = "home"
 
         resp = await superuser_client.post(
             "/api/admin/web-settings/banners/upload",
-            data={"page_key": page_key},
+            params={"page_key": page_key},
             files={"file": ("test_banner.png", io.BytesIO(png_bytes), "image/png")},
         )
         assert resp.status_code == 200

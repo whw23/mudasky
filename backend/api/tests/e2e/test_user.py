@@ -5,7 +5,7 @@ import os
 import httpx
 import pytest
 
-from tests.e2e.conftest import encrypt_password, CSRF_HEADER
+from tests.e2e.conftest import E2E_BASE_URL, encrypt_password, CSRF_HEADER
 
 
 async def _assign_student_role_and_relogin(
@@ -119,7 +119,7 @@ class TestUserProfileActions:
         username = f"e2e_pwd_{phone[-6:]}"
 
         async with httpx.AsyncClient(
-            base_url="http://localhost",
+            base_url=E2E_BASE_URL,
             headers=CSRF_HEADER,
             cookies={"internal_secret": os.environ.get("INTERNAL_SECRET", "")},
         ) as user_client:
@@ -171,7 +171,7 @@ class TestUserProfileActions:
 
                 # 5. 用新密码登录验证
                 async with httpx.AsyncClient(
-                    base_url="http://localhost",
+                    base_url=E2E_BASE_URL,
                     headers=CSRF_HEADER,
                 ) as login_client:
                     login_enc = await encrypt_password(login_client, new_pass)
@@ -198,7 +198,7 @@ class TestUserProfileActions:
         username = f"e2e_phone_{old_phone[-6:]}"
 
         async with httpx.AsyncClient(
-            base_url="http://localhost",
+            base_url=E2E_BASE_URL,
             headers=CSRF_HEADER,
             cookies={"internal_secret": os.environ.get("INTERNAL_SECRET", "")},
         ) as user_client:
@@ -268,7 +268,7 @@ class TestTwoFactorAuth:
         username = f"e2e_2fa_{phone[-6:]}"
 
         async with httpx.AsyncClient(
-            base_url="http://localhost",
+            base_url=E2E_BASE_URL,
             headers=CSRF_HEADER,
             cookies={"internal_secret": os.environ.get("INTERNAL_SECRET", "")},
         ) as user_client:
@@ -343,7 +343,7 @@ class TestTwoFactorAuth:
         username = f"e2e_sms2fa_{phone[-6:]}"
 
         async with httpx.AsyncClient(
-            base_url="http://localhost",
+            base_url=E2E_BASE_URL,
             headers=CSRF_HEADER,
             cookies={"internal_secret": os.environ.get("INTERNAL_SECRET", "")},
         ) as user_client:

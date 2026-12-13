@@ -75,7 +75,7 @@ describe("ImageGallery", () => {
 
     const img = screen.getByAltText("测试图片 - 1")
     expect(img).toBeInTheDocument()
-    expect(img).toHaveAttribute("src", "/api/public/images/detail?id=img-1")
+    expect(img).toHaveAttribute("src", "/api/public/images/detail?id=img-1&variant=card")
   })
 
   it("无图片时不渲染", () => {
@@ -105,7 +105,7 @@ describe("ImageGallery", () => {
 
     const allImgs = screen.getAllByAltText("切换 - 2")
     const mainImg = allImgs.find((img) => !img.closest("button"))
-    expect(mainImg).toHaveAttribute("src", "/api/public/images/detail?id=img-2")
+    expect(mainImg).toHaveAttribute("src", "/api/public/images/detail?id=img-2&variant=card")
   })
 
   it("选中缩略图有高亮边框", () => {

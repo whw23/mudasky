@@ -282,7 +282,7 @@ export const tasks: Task[] = [
     id: "w1_crud_category_delete",
     worker: "w1",
     name: "删除分类",
-    requires: ["w1_crud_category_create"],
+    requires: ["w1_crud_category_create", "w4_custom_page"],
     fn: deleteCategory,
     fnArgs: {
       name: `E2E_239_分类W1-${TS}`,
@@ -337,7 +337,7 @@ export const tasks: Task[] = [
     id: "w1_crud_article_delete",
     worker: "w1",
     name: "删除文章",
-    requires: ["w1_crud_article_edit"],
+    requires: ["w1_crud_article_edit", "w4_detail_article"],
     fn: deleteArticle,
     fnArgs: {
       title: `E2E_239_文章-${TS}-edited`,
@@ -634,7 +634,7 @@ export const tasks: Task[] = [
     id: "w1_delete_temp_user",
     worker: "w1",
     name: "删除临时账号",
-    requires: ["w1_enable_temp"],
+    requires: ["w1_user_reset_password", "w1_user_force_logout"],
     fn: deleteUser,
     fnArgs: { keyword: PHONES.w7_disabled },
     coverage: {

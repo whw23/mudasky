@@ -350,7 +350,7 @@ describe("CaseGrid", () => {
 
     await waitFor(() => {
       const link = screen.getByText("李明").closest("a")
-      expect(link).toHaveAttribute("href", "/cases/c1")
+      expect(link).toHaveAttribute("href", "/cases/detail?id=c1")
     })
   })
 })

@@ -76,7 +76,9 @@ Router → Service → Repository → Models
 - **前端路由守卫（module 级）**：网关 page_guard.lua 和前端 PanelGuard 同时做 module 级权限校验；PanelGuard 用 MODULE_PERMISSIONS 映射（替代 PANEL_ROUTES）；无权限时 admin→dashboard、portal→profile、默认页也无权限→首页
 - **UI 组件**：所有下拉选择用 shadcn Select（base-ui），所有确认弹窗用 AlertDialog，不用原生 `<select>` 和 `confirm()`
 
-- **图片存储优化**：位图（PNG/JPEG/GIF）上传时自动转 WebP（quality=95），SVG/PDF 保持原格式，在 Image Repository 层统一处理；上传大小限制 10MB
+- **图片存储优化**：位图（PNG/JPEG/GIF）上传时自动转 WebP（quality=85），SVG/PDF 保持原格式，在 Image Repository 层统一处理；上传大小限制 10MB
+- **图片派生媒体**：原图和元数据仍以 PostgreSQL 为持久化源；`app/media` 生成 original/thumb(480)/card(960)/banner(1920) 可重建文件，已有图片首次访问自动生成；公开图片 API 支持 `variant`，返回一年 immutable 缓存；生产/开发网关通过 `X-Accel-Redirect` 直接发送媒体文件
+- **前端图片加载**：Banner 首屏仅加载当前帧并延迟预热下一帧；列表/Logo/二维码使用 thumb，画廊与卡片使用 card，灯箱才加载 original；使用 srcset/sizes、懒加载和异步解码
 - **文档上传白名单**：Portal 文档上传仅允许 PDF、Word（doc/docx）、Excel（xls/xlsx）、PPT（ppt/pptx）、PNG、JPEG、TXT，前后端双重校验
 - **批量导入导出**：preview/confirm 两步流程（学科分类/院校/成功案例/文章），支持纯 Excel 或 ZIP（含图片/HTML/PDF 资源）；preview 返回变更预览（新增/更新/无变化），confirm 执行 merge（有值覆盖，空值保留）；各数据类型独立实现，通用工具放 `shared/app/utils/excel_io.py`；前端通用组件 `ImportExportToolbar` + `ImportPreviewDialog`
 - **院校专业模型**：`University → UniversityProgram → Discipline`，每个专业关联一个学科小分类，院校学科方向 = 所有专业关联的小分类去重集合
@@ -91,5 +93,11 @@ Router → Service → Repository → Models
 
 - **术语规范**：面板（Panel）= admin/portal；模块（Module）= 面板下的业务模块（用户管理、网页设置等）；模组（Block）= 页面内可组合的内容积木
 - **模组化页面构建**：所有公开页面由 Block 数组组成，每个页面的 Block 列表存储在 `page_blocks` 配置中，管理员可增删排序 Block；Banner 固定在顶部，不作为 Block
+
+- **生产双容器**：`app`（supervisord 管理单个 Uvicorn + 单 worker OpenResty）+ `db`；Next.js `output=export` 静态产物由 OpenResty 托管，生产无 Node.js 常驻进程；开发 override 保留 gateway/frontend/api/db 热更新
+- **静态站点路由**：显式 locale 前缀 zh/en/ja/de；公开动态内容在浏览器请求 Public API；文章/案例/院校详情使用 `/detail/?id=` 静态入口，自定义导航使用 `/custom/?slug=`，旧详情路径由网关 301 兼容
+- **静态尾斜杠与权限**：Next.js trailing slash 下，`usePathname()` 拼接 API 前必须去掉末尾 `/`，避免 `//list`；前端 `matchesPermission` 与 Lua page_guard 一致，模块通配符同时匹配模块本身、子路径和祖先路径
+- **CI/CD 数据隔离**：dev push 和 dev/main PR 只运行 CI；完整 E2E 使用唯一 Compose 项目、临时 env 和一次性数据卷。只有与已合并 PR 匹配的 main push 才构建发布和部署（直接 push main 由 verify-main-merge 跳过）；生产部署后自动检查只读，禁止自动写入型 E2E
+- **部署数据安全**：部署前执行 `scripts/backup-db.sh`，通过 `pg_dump -Fc` 和 `pg_restore --list` 备份并校验，失败中止；pgdata/media 卷名绑定 Compose 项目且默认复用现有 mudasky 卷，部署禁止 `down -v`
 
 新功能开发遵循面板化组织结构，认证相关改动在网关层处理。

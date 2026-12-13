@@ -1,19 +1,30 @@
 services:
+  # 开发默认仍使用独立热更新服务；生产 Compose 不使用本 override。
+  app:
+    profiles: ["static-app"]
+
   gateway:
     image: ghcr.io/whw23/mudasky-gateway:dev
+    env_file: env/gateway.env
     build:
       context: ./gateway
       dockerfile: Dockerfile
     entrypoint: ["sh", "/usr/local/openresty/nginx/dev-entrypoint.sh"]
     ports:
-      - "80:80"
+      - "${GATEWAY_PORT:-80}:80"
     environment:
       - RATE_LIMIT_MULTIPLIER=10
     volumes:
       - ./gateway/lua:/usr/local/openresty/nginx/lua
-      - ./gateway/conf.d:/etc/nginx/conf.d
+      - ./gateway/dev.conf.d:/etc/nginx/conf.d
       - ./gateway/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf
       - ./gateway/dev-entrypoint.sh:/usr/local/openresty/nginx/dev-entrypoint.sh
+      - media:/media
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_started
 
   frontend:
     image: ghcr.io/whw23/mudasky-frontend:dev
@@ -27,9 +38,13 @@ services:
     volumes:
       - ./frontend:/app
       - next_cache:/app/.next
+    depends_on:
+      api:
+        condition: service_healthy
 
   api:
     image: ghcr.io/whw23/mudasky-api:dev
+    env_file: env/backend.env
     build:
       context: ./backend
       dockerfile: api/Dockerfile
@@ -37,8 +52,20 @@ services:
       - "8000:8000"
     environment:
       - DEBUG=true
+      - MEDIA_ROOT=/media
+      - IMAGE_X_ACCEL_PREFIX=/internal/media/
     volumes:
       - ./backend:/app
+      - media:/media
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   db:
     image: ghcr.io/whw23/mudasky-db:dev

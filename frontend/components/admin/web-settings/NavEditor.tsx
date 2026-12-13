@@ -144,14 +144,14 @@ export function NavEditor({ activePage, onPageChange }: NavEditorProps) {
   return (
     <>
       <nav className="border-t border-black/[0.04]">
-        <div className="mx-auto flex max-w-7xl items-center px-4 py-2">
+        <div className="mx-auto flex max-w-7xl items-center overflow-x-auto px-4 py-2">
           <DragDropContext onDragEnd={handleDragEnd}>
             <Droppable droppableId="nav-editor" direction="horizontal">
               {(provided) => (
                 <ul
                   ref={provided.innerRef}
                   {...provided.droppableProps}
-                  className="flex flex-1 items-center justify-evenly"
+                  className="flex min-w-max flex-1 items-center justify-evenly"
                 >
                   {navOrder.map((key, index) => (
                     <Draggable key={key} draggableId={key} index={index}>

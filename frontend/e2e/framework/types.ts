@@ -21,11 +21,13 @@ export interface Signal {
 }
 
 /** 覆盖率声明。 */
+export type CoverageItem = string | [string, string]
+
 export interface CoverageDecl {
   routes?: string[]
   api?: string[]
-  components?: [string, string][]
-  security?: [string, string][]
+  components?: CoverageItem[]
+  security?: CoverageItem[]
 }
 
 /** 任务定义。 */

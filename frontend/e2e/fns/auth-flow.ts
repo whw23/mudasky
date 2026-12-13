@@ -76,7 +76,7 @@ export const testLoginSuccess: TaskFn = async (page, args) => {
   await page.getByPlaceholder("请输入密码").fill(password)
 
   // 点击登录
-  await page.getByRole("dialog").getByRole("button", { name: "登录" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "登录", exact: true }).click()
 
   // 弹窗应该关闭
   await page.getByRole("dialog").waitFor({ state: "hidden" })
@@ -118,7 +118,7 @@ export const testWrongPassword: TaskFn = async (page, args) => {
   await page.getByPlaceholder("请输入密码").fill(password)
 
   // 点击登录
-  await page.getByRole("dialog").getByRole("button", { name: "登录" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "登录", exact: true }).click()
 
   // 应显示错误信息（弹窗不关闭）
   const dialog = page.getByRole("dialog")

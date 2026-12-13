@@ -55,7 +55,7 @@ describe("GalleryBlock", () => {
   it("图片 src 使用正确的 API 路径", () => {
     render(<GalleryBlock block={makeBlock()} header={null} bg="" />)
     const images = screen.getAllByRole("img")
-    expect(images[0]).toHaveAttribute("src", "/api/public/images/detail?id=img-1")
+    expect(images[0]).toHaveAttribute("src", "/api/public/images/detail?id=img-1&variant=thumb")
   })
 
   it("data 为空数组时不渲染", () => {

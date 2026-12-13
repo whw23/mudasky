@@ -3,7 +3,43 @@
 通过网关的完整请求，验证学生管理相关接口。
 """
 
+import uuid
+
 import pytest
+
+
+@pytest.fixture
+async def student_user_id(superuser_client, e2e_client):
+    """创建独立学生并分配角色，避免以无数据为由跳过真实断言。"""
+    phone = f"+86-139{uuid.uuid4().int % 100000000:08d}"
+    sms_resp = await e2e_client.post(
+        "/api/auth/sms-code", json={"phone": phone}
+    )
+    assert sms_resp.status_code == 200
+    register_resp = await e2e_client.post(
+        "/api/auth/register",
+        json={"phone": phone, "code": sms_resp.json()["code"]},
+    )
+    assert register_resp.status_code == 200
+    user_id = register_resp.json()["user"]["id"]
+
+    try:
+        roles_resp = await superuser_client.get("/api/admin/roles/meta/list")
+        assert roles_resp.status_code == 200
+        student_role = next(
+            role for role in roles_resp.json() if role["name"] == "student"
+        )
+        assign_resp = await superuser_client.post(
+            "/api/admin/users/list/detail/assign-role",
+            json={"user_id": user_id, "role_id": student_role["id"]},
+        )
+        assert assign_resp.status_code == 200
+        yield user_id
+    finally:
+        delete_resp = await superuser_client.post(
+            "/api/admin/users/list/detail/delete", json={"user_id": user_id}
+        )
+        assert delete_resp.status_code == 200
 
 
 @pytest.mark.e2e
@@ -97,7 +133,7 @@ class TestStudentDetail:
     """学生详情接口测试。"""
 
     async def test_get_student_detail(
-        self, superuser_client
+        self, superuser_client, student_user_id
     ):
         """从列表获取一个学生 ID，查询详情返回 200。"""
         list_resp = await superuser_client.get(
@@ -106,10 +142,9 @@ class TestStudentDetail:
         )
         assert list_resp.status_code == 200
         items = list_resp.json()["items"]
-        if not items:
-            pytest.skip("无学生数据，跳过详情测试")
+        assert any(item["id"] == student_user_id for item in items)
 
-        user_id = items[0]["id"]
+        user_id = student_user_id
         resp = await superuser_client.get(
             "/api/admin/students/list/detail",
             params={"user_id": user_id},
@@ -134,7 +169,7 @@ class TestStudentDocuments:
     """学生文件列表接口测试。"""
 
     async def test_list_student_documents(
-        self, superuser_client
+        self, superuser_client, student_user_id
     ):
         """查询学生文件列表返回 200。"""
         # 先找到一个学生
@@ -144,10 +179,9 @@ class TestStudentDocuments:
         )
         assert list_resp.status_code == 200
         items = list_resp.json()["items"]
-        if not items:
-            pytest.skip("无学生数据，跳过文件列表测试")
+        assert any(item["id"] == student_user_id for item in items)
 
-        user_id = items[0]["id"]
+        user_id = student_user_id
         resp = await superuser_client.get(
             "/api/admin/students/list/detail/documents/list",
             params={"user_id": user_id},
@@ -158,7 +192,7 @@ class TestStudentDocuments:
         assert "total" in data
 
     async def test_list_student_documents_with_pagination(
-        self, superuser_client
+        self, superuser_client, student_user_id
     ):
         """学生文件列表分页参数正常工作。"""
         list_resp = await superuser_client.get(
@@ -167,10 +201,9 @@ class TestStudentDocuments:
         )
         assert list_resp.status_code == 200
         items = list_resp.json()["items"]
-        if not items:
-            pytest.skip("无学生数据，跳过文件分页测试")
+        assert any(item["id"] == student_user_id for item in items)
 
-        user_id = items[0]["id"]
+        user_id = student_user_id
         resp = await superuser_client.get(
             "/api/admin/students/list/detail/documents/list",
             params={

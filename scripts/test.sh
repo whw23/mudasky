@@ -289,21 +289,19 @@ check_production_host() {
 run_e2e_prod() {
   [ "${SKIP_CONTAINER_CHECK:-}" != "1" ] && { check_production_host || return 1; }
   load_env
-  TEST_ENV=production run_and_log "e2e-prod.log" \
-    pnpm --prefix frontend exec playwright test --config e2e/playwright.config.ts
-  local rc=$?
-  parse_e2e_summary "e2e-prod.log" "e2e-prod-summary.json"
-  return $rc
+  # 线上只做只读冒烟；写入型完整 E2E 必须在隔离 Compose 项目中执行。
+  run_and_log "e2e-prod.log" bash -c '
+    set -e
+    base="${PRODUCTION_HOST%/}"
+    curl -fsS "$base/api/health"
+    curl -fsS "$base/api/version"
+    curl -fsS -o /dev/null "$base/"
+  '
 }
 
 run_e2e_prod_lnp() {
-  [ "${SKIP_CONTAINER_CHECK:-}" != "1" ] && { check_production_host || return 1; }
-  load_env
-  LAST_NOT_PASS=1 TEST_ENV=production run_and_log "e2e-prod-lnp.log" \
-    pnpm --prefix frontend exec playwright test --config e2e/playwright.config.ts
-  local rc=$?
-  parse_e2e_summary "e2e-prod-lnp.log" "e2e-prod-lnp-summary.json"
-  return $rc
+  # 兼容旧命令；只读检查没有失败任务缓存。
+  run_e2e_prod
 }
 
 # ── 清理旧结果（保留最近 10 次） ──
@@ -339,11 +337,11 @@ case "${1:-}" in
     run_timed "e2e-lnp" run_e2e_lnp
     ;;
   e2e:prod)
-    header "线上 E2E (production)"
+    header "线上只读冒烟检查"
     run_timed "e2e-prod" run_e2e_prod
     ;;
   e2e:prod:lnp)
-    header "线上 E2E (production LAST_NOT_PASS)"
+    header "线上只读冒烟检查（兼容旧命令）"
     run_timed "e2e-prod-lnp" run_e2e_prod_lnp
     ;;
   all)
@@ -365,7 +363,7 @@ case "${1:-}" in
     run_timed "unit" run_unit
     header "前端单元测试 (vitest)"
     run_timed "vitest" run_vitest
-    header "线上 E2E (production)"
+    header "线上只读冒烟检查"
     run_timed "e2e-prod" run_e2e_prod
     ;;
   ""|help|--help|-h)
@@ -375,14 +373,14 @@ case "${1:-}" in
     echo ""
     echo "类型:"
     echo "  all          运行全部本地测试（unit+vitest+gateway+e2e）"
-    echo "  all:prod     运行全部线上测试（unit+vitest+e2e:prod）"
+    echo "  all:prod     运行单元测试 + 线上只读冒烟"
     echo "  unit         后端单元测试 + 覆盖率 (pytest)"
     echo "  gateway      后端网关集成测试 (port 80)"
     echo "  vitest       前端单元测试 (vitest)"
     echo "  e2e          前端 E2E 本地生产容器 (playwright)"
     echo "  e2e:lnp      前端 E2E 重跑失败 (LAST_NOT_PASS)"
-    echo "  e2e:prod     前端 E2E 线上生产环境"
-    echo "  e2e:prod:lnp 线上 E2E 重跑失败"
+    echo "  e2e:prod     线上只读冒烟（health/version/首页）"
+    echo "  e2e:prod:lnp 线上只读冒烟（兼容旧命令）"
     echo "  help         显示此帮助信息"
     echo ""
     echo "环境要求:"

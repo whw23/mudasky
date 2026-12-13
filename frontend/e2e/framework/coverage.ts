@@ -3,7 +3,7 @@
  * 从任务定义的 coverage 声明汇总，和实际收集数据对比。
  */
 
-import type { Task } from "./types"
+import type { CoverageItem, Task } from "./types"
 import { getAllSignals } from "./signal"
 import { loadScanTotals, SSR_ONLY_APIS } from "./scan-totals"
 
@@ -24,8 +24,8 @@ function loadAllTasks(): Task[] {
 export interface CoverageReport {
   api: { covered: string[]; total: string[]; percent: number }
   routes: { covered: string[]; total: string[]; percent: number }
-  components: { covered: [string, string][]; total: [string, string][]; percent: number }
-  security: { covered: [string, string][]; total: [string, string][]; percent: number }
+  components: { covered: CoverageItem[]; total: CoverageItem[]; percent: number }
+  security: { covered: CoverageItem[]; total: CoverageItem[]; percent: number }
 }
 
 /** 计算覆盖率。 */
@@ -39,14 +39,14 @@ export function calculateCoverage(): CoverageReport {
   // API 和 Route 的 total 优先使用动态扫描结果
   const totalApi = new Set<string>(scanTotals?.api || [])
   const totalRoutes = new Set<string>(scanTotals?.routes || [])
-  const totalComponents: [string, string][] = []
-  const totalSecurity: [string, string][] = []
+  const totalComponents: CoverageItem[] = []
+  const totalSecurity: CoverageItem[] = []
 
   // global-setup 拦截的 API 直接计入 covered
   const coveredApi = new Set<string>(scanTotals?.setupApis || [])
   const coveredRoutes = new Set<string>()
-  const coveredComponents: [string, string][] = []
-  const coveredSecurity: [string, string][] = []
+  const coveredComponents: CoverageItem[] = []
+  const coveredSecurity: CoverageItem[] = []
 
   for (const task of allTasks) {
     const cov = task.coverage

@@ -9,15 +9,17 @@ export type TaskFn = (page: Page, args?: Record<string, unknown>) => Promise<voi
 
 /** 验证通用配置页面 */
 export async function verifyGeneralSettings(page: Page): Promise<void> {
-  await page.goto("/admin/web-settings")
-  await page.getByRole("heading", { name: "通用配置" }).waitFor({ timeout: 15_000 })
+  await page.goto("/admin/web-settings/")
+  await page.getByRole("button", { name: "高级设置", exact: true }).click()
+  await page.getByRole("heading", { name: "手机号国家码" }).waitFor({ timeout: 15_000 })
 }
 
 /** 编辑通用配置（修改国家码启用状态后回滚） */
 export async function editGeneralSettings(page: Page): Promise<void> {
-  await page.goto("/admin/web-settings")
-  await page.getByRole("heading", { name: "通用配置" }).waitFor({ timeout: 15_000 })
-  await page.getByRole("button", { name: "保存" }).waitFor({ timeout: 15_000 })
+  await page.goto("/admin/web-settings/")
+  await page.getByRole("button", { name: "高级设置", exact: true }).click()
+  await page.getByRole("heading", { name: "手机号国家码" }).waitFor({ timeout: 15_000 })
+  await page.getByRole("button", { name: "保存", exact: true }).waitFor({ timeout: 15_000 })
 
   const secondCheckbox = page.locator("main").getByRole("checkbox").nth(1)
   await secondCheckbox.click()
@@ -26,7 +28,7 @@ export async function editGeneralSettings(page: Page): Promise<void> {
     (r) => r.url().includes("/admin/web-settings/list/edit") && r.request().method() === "POST" && r.status() === 200,
     { timeout: 15_000 },
   )
-  await page.getByRole("button", { name: "保存" }).click()
+  await page.getByRole("button", { name: "保存", exact: true }).click()
   await saveResponse
 
   // 回滚
@@ -35,7 +37,7 @@ export async function editGeneralSettings(page: Page): Promise<void> {
     (r) => r.url().includes("/admin/web-settings/list/edit") && r.request().method() === "POST" && r.status() === 200,
     { timeout: 15_000 },
   )
-  await page.getByRole("button", { name: "保存" }).click()
+  await page.getByRole("button", { name: "保存", exact: true }).click()
   await rollbackResponse
 }
 
@@ -51,7 +53,7 @@ export async function editWebSettings(page: Page): Promise<void> {
   await page.getByRole("heading", { name: "网页设置" }).waitFor({ timeout: 15_000 })
 
   // 点击品牌区域打开编辑弹窗
-  const editArea = page.locator("main [class*='cursor-pointer']").first()
+  const editArea = page.locator('[title="编辑品牌名称"]').first()
   await editArea.waitFor()
   await editArea.click()
 

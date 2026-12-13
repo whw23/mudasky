@@ -21,7 +21,8 @@ export function LocaleSwitcher() {
 
   function handleChange(nextLocale: string): void {
     startTransition(() => {
-      router.replace(pathname, { locale: nextLocale })
+      // 保留静态详情页的 id/slug 以及列表筛选参数。
+      router.replace(`${pathname}${window.location.search}`, { locale: nextLocale })
     })
   }
 

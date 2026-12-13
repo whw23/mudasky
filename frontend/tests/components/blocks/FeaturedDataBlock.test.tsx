@@ -112,7 +112,7 @@ describe("FeaturedDataBlock", () => {
 
     await waitFor(() => {
       const logoImg = screen.getByAltText("剑桥大学")
-      expect(logoImg).toHaveAttribute("src", "/api/public/images/detail?id=logo-1")
+      expect(logoImg).toHaveAttribute("src", "/api/public/images/detail?id=logo-1&variant=thumb")
     })
   })
 

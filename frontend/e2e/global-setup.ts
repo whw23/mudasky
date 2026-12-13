@@ -6,7 +6,7 @@
 import * as fs from "fs"
 import * as path from "path"
 import { chromium } from "@playwright/test"
-import { initSignalDb, writeSignal } from "./framework/signal"
+import { initSignalDb, writeSignal, closeDb } from "./framework/signal"
 import { E2E_RUNTIME_DIR, getAuthFile } from "./constants"
 import { cleanupE2EData } from "./framework/db-cleanup"
 import { scanApiEndpoints, scanFrontendRoutes, saveScanTotals } from "./framework/scan-totals"
@@ -92,6 +92,7 @@ export default async function globalSetup(): Promise<void> {
   }
 
   // 4. 预热：W1 登录后遍历所有页面，让 Next.js 编译缓存 JS bundle
+  closeDb()
   const baseURL = process.env.BASE_URL || "http://localhost"
   const internalSecret = process.env.INTERNAL_SECRET || ""
   const username = process.env.SEED_USER_1_USERNAME || "admin"

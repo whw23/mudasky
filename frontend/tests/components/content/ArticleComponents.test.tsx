@@ -163,7 +163,7 @@ describe("ArticleSection", () => {
     expect(screen.getByText("暂无文章")).toBeInTheDocument()
   })
 
-  it("默认链接路径为 /news/{id}", () => {
+  it("默认链接路径为 /news/detail?id={id}", () => {
     render(
       <ArticleSection
         articles={mockArticles}
@@ -174,7 +174,7 @@ describe("ArticleSection", () => {
     )
 
     const links = screen.getAllByRole("link")
-    expect(links[0]).toHaveAttribute("href", "/news/101")
+    expect(links[0]).toHaveAttribute("href", "/news/detail?id=101")
   })
 
   it("自定义 basePath 改变链接路径", () => {
@@ -189,7 +189,7 @@ describe("ArticleSection", () => {
     )
 
     const links = screen.getAllByRole("link")
-    expect(links[0]).toHaveAttribute("href", "/study-abroad/101")
+    expect(links[0]).toHaveAttribute("href", "/study-abroad/detail?id=101")
   })
 
   it("渲染 Related Articles 英文标签", () => {

@@ -14,7 +14,7 @@ import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
-E2E_BASE_URL = "http://localhost"
+E2E_BASE_URL = os.environ.get("BASE_URL", "http://localhost")
 CSRF_HEADER = {"X-Requested-With": "XMLHttpRequest"}
 SUPERUSER_USERNAME = os.environ.get("SEED_USER_1_USERNAME", "")
 SUPERUSER_PASSWORD = os.environ.get("SEED_USER_1_PASSWORD", "")

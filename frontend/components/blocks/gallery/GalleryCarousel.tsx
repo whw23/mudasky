@@ -10,6 +10,7 @@ import { useState, useCallback, useEffect } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { GalleryItem } from "./GalleryItem"
 import type { GalleryItemData, RenderItem } from "./types"
+import { imageUrl } from "@/lib/image"
 
 const AUTO_INTERVAL = 5000
 
@@ -58,7 +59,7 @@ export function GalleryCarousel({ items, renderItem }: GalleryCarouselProps) {
                   <div className="aspect-[16/9]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`/api/public/images/detail?id=${items[prev].image_id}`}
+                      src={imageUrl(items[prev].image_id, "card")}
                       alt=""
                       className="size-full object-cover"
                       loading="lazy"
@@ -76,7 +77,7 @@ export function GalleryCarousel({ items, renderItem }: GalleryCarouselProps) {
                   <div className="aspect-[16/9]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`/api/public/images/detail?id=${items[next].image_id}`}
+                      src={imageUrl(items[next].image_id, "card")}
                       alt=""
                       className="size-full object-cover"
                       loading="lazy"

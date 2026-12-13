@@ -10,7 +10,7 @@ vi.mock("next-intl", () => ({
 }))
 
 vi.mock("@/i18n/navigation", () => ({
-  usePathname: () => "/admin/contacts",
+  usePathname: () => "/admin/contacts/",
 }))
 
 vi.mock("@/lib/api", () => ({
@@ -84,6 +84,7 @@ describe("ContactTable", () => {
     render(<ContactTable />)
 
     await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith("/admin/contacts/list", expect.anything())
       expect(screen.getByText("col_username")).toBeInTheDocument()
       expect(screen.getByText("col_phone")).toBeInTheDocument()
       expect(screen.getByText("col_contactStatus")).toBeInTheDocument()

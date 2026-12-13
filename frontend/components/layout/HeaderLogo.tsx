@@ -1,3 +1,5 @@
+import { imageVariantUrl } from "@/lib/image"
+
 interface HeaderLogoProps {
   logoUrl?: string
   brandName: string
@@ -13,10 +15,11 @@ export function HeaderLogo({ logoUrl, brandName, size, className }: HeaderLogoPr
   if (logoUrl) {
     return (
       <img
-        src={logoUrl}
+        src={imageVariantUrl(logoUrl, "thumb")}
         alt={brandName}
         className={className}
         style={{ width: size, height: size, objectFit: "contain" }}
+        decoding="async"
       />
     )
   }

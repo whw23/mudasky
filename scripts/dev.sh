@@ -12,37 +12,41 @@ cleanup_docker() {
   docker image prune -f
 }
 
+stop_containers() {
+  # 开发与生产使用不同 Compose 文件，切换时两套都要显式清理。
+  docker compose down "$@"
+  docker compose -f docker-compose.yml down "$@"
+}
+
 case "${1:-}" in
   start)
     echo "构建并启动开发环境..."
-    docker compose down
-    docker compose build
+    stop_containers
+    docker compose build gateway frontend api db
     cleanup_docker
     docker compose up -d
     echo "开发环境已启动，查看日志: ./scripts/dev.sh --logs"
     ;;
   --clean)
     echo "停止容器并清理数据卷..."
-    docker compose down -v
+    stop_containers -v
     echo "重新构建并启动..."
-    docker compose build
+    docker compose build gateway frontend api db
     cleanup_docker
     docker compose up -d
     echo "开发环境已启动（数据库已重置），查看日志: ./scripts/dev.sh --logs"
     ;;
   --down)
     echo "停止并移除容器..."
-    docker compose down
+    stop_containers
     ;;
   --logs)
     docker compose logs -f "${2:-}"
     ;;
   --prod)
     echo "构建并启动生产容器（E2E 测试用）..."
-    docker compose down
-    docker build --build-arg BUILD_VERSION=local -t ghcr.io/whw23/mudasky-gateway:latest ./gateway
-    docker build --build-arg BUILD_VERSION=local -t ghcr.io/whw23/mudasky-api:latest -f backend/api/Dockerfile ./backend
-    docker build --build-arg BUILD_VERSION=local -t ghcr.io/whw23/mudasky-frontend:latest ./frontend
+    stop_containers
+    docker build --build-arg BUILD_VERSION=local -t ghcr.io/whw23/mudasky-app:latest -f Dockerfile.app .
     docker build -t ghcr.io/whw23/mudasky-db:latest ./db
     cleanup_docker
     DB_EXTERNAL_PORT=15432 docker compose -f docker-compose.yml up -d

@@ -226,6 +226,8 @@ class TestListRoutes:
             assert len(data) > 0
             assert "method" in data[0]
             assert "path" in data[0]
+            # include_router 注册的业务路由也必须展开，而非仅剩 health/meta/version。
+            assert "/auth/login" in {item["path"] for item in data}
 
 
 # ---- /version ----

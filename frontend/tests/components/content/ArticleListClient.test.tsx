@@ -233,6 +233,6 @@ describe("ArticleListClient", () => {
 
     /* 文章链接根据分类 slug 动态生成：/{categorySlug}/{articleId} */
     const link = screen.getByText("留学申请攻略").closest("a")
-    expect(link).toHaveAttribute("href", "/study-abroad/a-1")
+    expect(link).toHaveAttribute("href", "/study-abroad/detail?id=a-1")
   })
 })

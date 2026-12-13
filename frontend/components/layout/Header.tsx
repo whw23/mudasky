@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/use-auth"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useLocalizedConfig, useConfig } from "@/contexts/ConfigContext"
 import { getLocalizedValue } from "@/lib/i18n-config"
+import { imageVariantUrl } from "@/lib/image"
 import { EditableOverlay } from "@/components/admin/EditableOverlay"
 import { LocaleSwitcher } from "./LocaleSwitcher"
 import { HeaderLogo } from "./HeaderLogo"
@@ -45,6 +46,13 @@ const NAV_KEY_TO_I18N: Record<string, string> = {
   about: "about",
 }
 
+/** 自定义页面使用静态入口 + slug 参数，避免运行时动态路由。 */
+function getNavHref(key: string): string {
+  if (BUILTIN_HREF[key]) return BUILTIN_HREF[key]
+  if (NAV_KEY_TO_I18N[key]) return `/${key}`
+  return `/custom?slug=${encodeURIComponent(key)}`
+}
+
 /** 判断导航项是否激活 */
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/"
@@ -73,7 +81,7 @@ function LogoUploadSlot({ logoUrl, brandName, onUpload, onClear }: {
     <div className="group/logo relative shrink-0 cursor-pointer" onClick={() => ref.current?.click()}>
       <input ref={ref} type="file" accept="image/*" className="hidden" onChange={handleChange} />
       {displayUrl ? (
-        <img src={displayUrl} alt={brandName} className="size-9 rounded-lg object-contain" />
+        <img src={imageVariantUrl(displayUrl, "thumb")} alt={brandName} className="size-9 rounded-lg object-contain" />
       ) : (
         <span className="inline-flex size-9 items-center justify-center rounded-lg bg-primary text-white font-bold text-lg">
           {brandName.charAt(0)}
@@ -125,7 +133,7 @@ export function Header({ editable, onEdit, onPageChange, activePage, hideNav, on
     const override = navConfig.item_names?.[key]
     if (override) {
       const label = getLocalizedValue(override, locale)
-      return { key, href: BUILTIN_HREF[key] || `/${key}`, label }
+      return { key, href: getNavHref(key), label }
     }
     // 2. 预设项：从 i18n 读取
     const i18nKey = NAV_KEY_TO_I18N[key]
@@ -136,7 +144,7 @@ export function Header({ editable, onEdit, onPageChange, activePage, hideNav, on
     const custom = navConfig.custom_items.find((c) => c.slug === key)
     const name = custom?.name
     const label = typeof name === "string" ? name : (name as Record<string, string>)?.[locale] || key
-    return { key, href: `/${key}`, label }
+    return { key, href: getNavHref(key), label }
   })
 
   /** 将内容包裹在可编辑叠加层中 */

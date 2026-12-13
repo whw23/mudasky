@@ -32,6 +32,11 @@ class Settings(BaseSettings):
 
     # HTTP 缓存
     CACHE_MAX_AGE: int = 0
+    IMAGE_CACHE_MAX_AGE: int = 31536000
+
+    # 派生媒体文件（原图仍由 PostgreSQL 持久化）
+    MEDIA_ROOT: str = ""
+    IMAGE_X_ACCEL_PREFIX: str = ""
 
     # 文件上传
     MAX_UPLOAD_SIZE_MB: int = 10

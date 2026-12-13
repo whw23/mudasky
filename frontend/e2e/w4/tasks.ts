@@ -25,6 +25,7 @@ import {
 } from "../fns/public-pages"
 import {
   verifyArticleDetail,
+  verifyCustomPage,
   verifyCaseDetail,
   verifyUniversityDetail,
 } from "../fns/public-detail"
@@ -282,17 +283,35 @@ export const tasks: Task[] = [
 
   /* ── 公开详情页（依赖 W1 创建种子数据） ── */
   {
+    id: "w4_custom_page",
+    worker: "w4",
+    name: "访问自定义导航页面",
+    requires: ["w1_crud_category_create"],
+    fn: verifyCustomPage,
+    fnArgs: {
+      slug: `e2e-239-cat-w1-${TS}`,
+      name: `E2E_239_分类W1-${TS}`,
+    },
+    backupWorkers: ["w1", "w2", "w3", "w5", "w6"],
+    coverage: {
+      routes: ["/custom"],
+      api: ["/api/public/content/articles"],
+      components: ["CustomPage"],
+      security: [],
+    },
+  },
+  {
     id: "w4_detail_article",
     worker: "w4",
     name: "访问文章详情页",
     requires: ["w1_crud_article_create"],
     fn: verifyArticleDetail,
     fnArgs: {
-      articleId: `e2e-article-${TS}`,
+      titlePattern: `E2E_239_文章-${TS}`,
     },
     backupWorkers: ["w1", "w2", "w3", "w5", "w6"],
     coverage: {
-      routes: ["/news/:id", "/life/:id", "/requirements/:id", "/study-abroad/:id", "/visa/:id"],
+      routes: ["/news/detail", "/life/detail", "/requirements/detail", "/study-abroad/detail", "/visa/detail"],
       api: ["/api/public/content/article/{article_id}"],
       components: ["ArticleDetailPage"],
       security: [],
@@ -309,7 +328,7 @@ export const tasks: Task[] = [
     },
     backupWorkers: ["w1", "w2", "w3", "w5", "w6"],
     coverage: {
-      routes: ["/cases/:id"],
+      routes: ["/cases/detail"],
       api: ["/api/public/cases/list/detail"],
       components: ["CaseDetailPage"],
       security: [],
@@ -326,7 +345,7 @@ export const tasks: Task[] = [
     },
     backupWorkers: ["w1", "w2", "w3", "w5", "w6"],
     coverage: {
-      routes: ["/universities/:id"],
+      routes: ["/universities/detail"],
       api: ["/api/public/universities/list/detail"],
       components: ["UniversityDetailPage"],
       security: [],

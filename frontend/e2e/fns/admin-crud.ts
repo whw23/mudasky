@@ -40,7 +40,7 @@ export async function createCategory(page: Page, args?: Record<string, unknown>)
   await expect(dialog).toBeVisible()
 
   // 填写名称和 slug
-  await dialog.getByPlaceholder(/校园风采/).fill(name)
+  await dialog.getByPlaceholder("名称（必填）").fill(name)
   await dialog.getByPlaceholder(/campus-life/).fill(slug)
 
   // 提交
@@ -134,10 +134,8 @@ export async function createArticle(page: Page, args?: Record<string, unknown>):
     await contentInput.fill(content)
   }
 
-  // 切换状态为"已发布"（默认是 draft，预览只显示 published）
-  await dialog.getByRole("combobox").click()
-  await page.getByRole("option", { name: "已发布" }).waitFor({ timeout: 5_000 })
-  await page.getByRole("option", { name: "已发布" }).click()
+  // 发布状态使用复选框，而非旧版下拉框。
+  await dialog.getByRole("checkbox", { name: "发布", exact: true }).check()
 
   // 保存
   const saveResponse = page.waitForResponse(
@@ -168,8 +166,8 @@ export async function editArticle(page: Page, args?: Record<string, unknown>): P
   await page.getByRole("button", { name: "写文章" }).waitFor({ timeout: 30_000 })
 
   // 找到文章卡片（文章卡片用 .rounded-lg.border，不是 .group）
-  const card = page.locator(".rounded-lg.border").filter({ has: page.locator("h4", { hasText: oldTitle }) })
-  await card.locator("button:has(svg.lucide-pencil)").first().click()
+  const card = page.locator(`[title="编辑文章 ${oldTitle}"]`)
+  await card.click()
 
   // 等待弹窗打开
   const dialog = page.getByRole("dialog")
@@ -204,13 +202,9 @@ export async function deleteArticle(page: Page, args?: Record<string, unknown>):
   await gotoWebSettingsPage(page, navLabel)
   await page.getByRole("button", { name: "写文章" }).waitFor({ timeout: 30_000 })
 
-  const card = page.locator(".rounded-lg.border").filter({ has: page.locator("h4", { hasText: title }) })
-  if (!await card.first().isVisible().catch(() => false)) {
-    await gotoWebSettingsPage(page, navLabel)
-    await page.getByRole("button", { name: "写文章" }).waitFor({ timeout: 30_000 })
-    await card.first().waitFor({ timeout: 15_000 })
-  }
-  await card.locator("button:has(svg.lucide-trash-2)").first().click()
+  const card = page.locator(`[title="编辑文章 ${title}"]`)
+  await card.hover()
+  await card.getByTitle("删除", { exact: true }).click()
 
   // 等待删除确认弹窗
   const alertDialog = page.getByRole("alertdialog")
@@ -221,7 +215,7 @@ export async function deleteArticle(page: Page, args?: Record<string, unknown>):
     (r) => r.url().includes("/articles/list/detail/delete") && r.request().method() === "POST",
     { timeout: 15_000 },
   )
-  await alertDialog.getByRole("button", { name: "确认删除" }).click()
+  await alertDialog.getByRole("button", { name: "删除", exact: true }).click()
   const delRes = await deleteResponse
   if (!delRes.ok()) {
     const body = await delRes.text().catch(() => "")
@@ -284,9 +278,8 @@ export async function editCase(page: Page, args?: Record<string, unknown>): Prom
   await page.getByRole("button", { name: /添加案例/ }).waitFor({ timeout: 30_000 })
 
   // 找到案例卡片，hover 触发编辑按钮
-  const card = page.locator(".group").filter({ hasText: studentName }).first()
-  await card.hover()
-  await card.locator("button:has(svg.lucide-pencil)").first().click()
+  const card = page.locator(`[title="编辑案例 ${studentName}"]`)
+  await card.click()
 
   const dialog = page.getByRole("dialog")
   await expect(dialog).toBeVisible()
@@ -307,13 +300,13 @@ export async function deleteCase(page: Page, args?: Record<string, unknown>): Pr
   await page.getByRole("button", { name: /添加案例/ }).waitFor({ timeout: 30_000 })
 
   // 找到案例卡片，hover 触发删除按钮
-  const card = page.locator(".group").filter({ hasText: studentName }).first()
+  const card = page.locator(`[title="编辑案例 ${studentName}"]`)
   await card.hover()
-  await card.locator("button:has(svg.lucide-trash-2)").first().click()
+  await card.getByTitle("删除", { exact: true }).click()
 
   const alertDialog = page.getByRole("alertdialog")
   await expect(alertDialog).toBeVisible()
-  await alertDialog.getByRole("button", { name: "确认删除" }).click()
+  await alertDialog.getByRole("button", { name: "删除", exact: true }).click()
   await expect(alertDialog).not.toBeVisible()
 }
 
@@ -368,9 +361,8 @@ export async function editUniversity(page: Page, args?: Record<string, unknown>)
   await gotoWebSettingsPage(page, "院校选择")
   await page.getByRole("button", { name: /添加院校/ }).waitFor({ timeout: 30_000 })
 
-  const card = page.locator(".group").filter({ hasText: name }).first()
-  await card.hover()
-  await card.locator("button:has(svg.lucide-pencil)").first().click()
+  const card = page.locator(`[title="编辑 ${name}"]`)
+  await card.click()
 
   const dialog = page.getByRole("dialog")
   await expect(dialog).toBeVisible()
@@ -390,12 +382,12 @@ export async function deleteUniversity(page: Page, args?: Record<string, unknown
   await gotoWebSettingsPage(page, "院校选择")
   await page.getByRole("button", { name: /添加院校/ }).waitFor({ timeout: 30_000 })
 
-  const card = page.locator(".group").filter({ hasText: name }).first()
+  const card = page.locator(`[title="编辑 ${name}"]`)
   await card.hover()
-  await card.locator("button:has(svg.lucide-trash-2)").first().click()
+  await card.getByTitle("删除", { exact: true }).click()
 
   const alertDialog = page.getByRole("alertdialog")
   await expect(alertDialog).toBeVisible()
-  await alertDialog.getByRole("button", { name: "确认删除" }).click()
+  await alertDialog.getByRole("button", { name: "删除", exact: true }).click()
   await expect(alertDialog).not.toBeVisible()
 }

@@ -120,7 +120,7 @@ describe("ContactInfoSection", () => {
 
     const qrImg = screen.getByAltText("微信咨询")
     expect(qrImg).toBeInTheDocument()
-    expect(qrImg).toHaveAttribute("src", "/api/public/images/detail?id=qr-123")
+    expect(qrImg).toHaveAttribute("src", "/api/public/images/detail?id=qr-123&variant=thumb")
   })
 
   it("editable 模式包裹 EditableOverlay", () => {

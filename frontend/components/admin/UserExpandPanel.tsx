@@ -291,7 +291,10 @@ export function UserExpandPanel({ userId, onUpdate }: UserExpandPanelProps) {
               variant="destructive"
               size="sm"
               disabled={saving}
-              onClick={() => setShowDeleteDialog(true)}
+              onClick={(event) => {
+                event.stopPropagation()
+                setShowDeleteDialog(true)
+              }}
             >
               {t("deleteUser")}
             </Button>

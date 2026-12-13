@@ -11,6 +11,7 @@ import { GraduationCap, Quote, Star } from "lucide-react"
 import { toast } from "sonner"
 import { Link } from "@/i18n/navigation"
 import api from "@/lib/api"
+import { imageUrl } from "@/lib/image"
 import { EditableOverlay } from "@/components/admin/EditableOverlay"
 
 interface CaseItem {
@@ -114,9 +115,11 @@ function CaseCard({
       <div className="flex items-center gap-3">
         {item.avatar_image_id ? (
           <img
-            src={`/api/public/images/detail?id=${item.avatar_image_id}`}
+            src={imageUrl(item.avatar_image_id, "thumb")}
             alt={item.student_name}
             className="h-12 w-12 rounded-full object-cover"
+            loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
@@ -171,7 +174,7 @@ function CaseCard({
   }
 
   return (
-    <Link href={`/cases/${item.id}`} className={cls}>
+    <Link href={`/cases/detail?id=${item.id}`} className={cls}>
       {content}
     </Link>
   )

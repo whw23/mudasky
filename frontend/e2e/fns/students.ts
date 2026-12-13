@@ -140,11 +140,14 @@ export const assignAdvisor: TaskFn = async (page) => {
   await firstOption.click()
 
   const assignResponse = page.waitForResponse(
-    (r) => r.url().includes("/admin/students/list/detail/assign-advisor") && r.request().method() === "POST" && r.status() === 200,
+    (r) => r.url().includes("/admin/students/list/detail/assign-advisor") && r.request().method() === "POST",
     { timeout: 15_000 },
   )
   await advisorSection.getByRole("button", { name: "确认" }).click()
-  await assignResponse
+  const response = await assignResponse
+  if (!response.ok()) {
+    throw new Error(`分配顾问失败: ${response.status()} ${await response.text()}`)
+  }
 }
 
 /**

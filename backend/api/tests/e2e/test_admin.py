@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from tests.e2e.conftest import encrypt_password
+from tests.e2e.conftest import E2E_BASE_URL, encrypt_password
 
 
 @pytest.mark.e2e
@@ -187,7 +187,7 @@ class TestAdminUserActions:
 
             # 3. 用新密码登录
             async with httpx.AsyncClient(
-                base_url="http://localhost",
+                base_url=E2E_BASE_URL,
                 headers={"X-Requested-With": "XMLHttpRequest"},
             ) as login_client:
                 login_encrypted = await encrypt_password(

@@ -14,6 +14,7 @@ import { Trash2, ImagePlus } from "lucide-react"
 import { Gallery } from "react-photoswipe-gallery"
 import "photoswipe/style.css"
 import { getLocalizedValue } from "@/lib/i18n-config"
+import { imageSrcSet, imageUrl } from "@/lib/image"
 import { GalleryGrid } from "./gallery/GalleryGrid"
 import { GalleryMasonry } from "./gallery/GalleryMasonry"
 import { GalleryRows } from "./gallery/GalleryRows"
@@ -126,10 +127,13 @@ function EditableGalleryItem({
         <div className="relative h-full overflow-hidden bg-muted">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={`/api/public/images/detail?id=${item.image_id}`}
+            src={imageUrl(item.image_id, "card")}
+            srcSet={imageSrcSet(item.image_id)}
+            sizes="(max-width: 768px) 100vw, 50vw"
             alt=""
             className="size-full object-cover"
             loading="lazy"
+            decoding="async"
           />
           {captionText && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-3 pt-8">
