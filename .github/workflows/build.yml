@@ -318,7 +318,7 @@ jobs:
             cd ~/mudasky
 
             # 任何镜像/容器变更之前先备份并校验；失败会直接中止部署。
-            BUILD_TAG="${BUILD_TAG}" bash scripts/backup-db.sh
+            BUILD_TAG="${BUILD_TAG}" bash scripts/backup-db.sh < /dev/null
 
             # 登录 ghcr.io
             echo "${GHCR_PAT}" | docker login ghcr.io -u "${REPO_OWNER}" --password-stdin
@@ -326,7 +326,7 @@ jobs:
             # 拉取最新镜像（网络不稳定时最多重试 3 次），全部失败则中止。
             pull_ok=false
             for i in 1 2 3; do
-              if docker compose -f docker-compose.yml pull; then
+              if docker compose -f docker-compose.yml pull < /dev/null; then
                 pull_ok=true
                 break
               fi
@@ -356,7 +356,7 @@ jobs:
             fi
 
             # 滚动更新
-            docker compose -f docker-compose.yml up -d --remove-orphans
+            docker compose -f docker-compose.yml up -d --remove-orphans < /dev/null
 
             # 清理 mudasky 旧镜像
             docker images --format '{{.Repository}}:{{.Tag}} {{.ID}}' \
@@ -365,13 +365,14 @@ jobs:
               | awk '{print $2}' \
               | xargs -r docker rmi 2>/dev/null || true
 
-            # 健康检查（最多重试 6 次，间隔 10 秒）
+            # 健康检查必须匹配本次构建，防止旧服务健康造成部署成功假象。
             for i in 1 2 3 4 5 6; do
-              if curl -sf http://localhost:${GATEWAY_PORT:-80}/api/health; then
-                echo "部署成功"
+              health=$(curl -fsS http://localhost:${GATEWAY_PORT:-80}/api/health) || health=""
+              if [[ "$health" == *"\"version\":\"${BUILD_TAG}\""* ]]; then
+                echo "部署成功: ${health}"
                 exit 0
               fi
-              echo "健康检查第 ${i} 次失败，等待 10 秒..."
+              echo "健康检查第 ${i} 次失败或版本未更新，等待 10 秒..."
               sleep 10
             done
             echo "健康检查超时"
@@ -380,6 +381,7 @@ jobs:
 
   post-deploy-smoke:
     needs: deploy
+    if: always() && needs.deploy.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: 只读生产冒烟检查（不写入业务数据）
