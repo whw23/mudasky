@@ -117,6 +117,6 @@ export async function viewRoleDetail(page: Page, args?: Record<string, unknown>)
   const dialog = page.getByRole("dialog")
   await expect(dialog).toBeVisible({ timeout: 5_000 })
 
-  await dialog.getByRole("button", { name: "取消" }).click()
+  await dialog.getByRole("button", { name: "取消", exact: true }).click()
   await expect(dialog).not.toBeVisible({ timeout: 5_000 })
 }

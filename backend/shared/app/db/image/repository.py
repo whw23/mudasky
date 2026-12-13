@@ -2,12 +2,16 @@
 
 import hashlib
 import io
+import logging
 
 from PIL import Image as PILImage
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.image.models import Image
+from app.media.images import delete_image_media, materialize_image
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_MIME_TYPES = {
     "image/png",
@@ -20,7 +24,7 @@ ALLOWED_MIME_TYPES = {
 MAX_IMAGE_SIZE = 50 * 1024 * 1024  # 50MB
 
 CONVERTIBLE_MIME_TYPES = {"image/png", "image/jpeg", "image/gif"}
-WEBP_QUALITY = 95
+WEBP_QUALITY = 85
 
 
 def _convert_to_webp(file_data: bytes) -> tuple[bytes, str, str, int, int]:
@@ -32,6 +36,14 @@ def _convert_to_webp(file_data: bytes) -> tuple[bytes, str, str, int, int]:
     buf = io.BytesIO()
     img.save(buf, format="WEBP", quality=WEBP_QUALITY)
     return buf.getvalue(), "image/webp", ".webp", width, height
+
+
+def _materialize_safely(image: Image) -> None:
+    """媒体缓存失败不影响数据库原图读取。"""
+    try:
+        materialize_image(image)
+    except Exception:
+        logger.exception("图片媒体缓存生成失败: id=%s", image.id)
 
 
 async def create_image(
@@ -57,6 +69,7 @@ async def create_image(
     file_hash = hashlib.sha256(file_data).hexdigest()
     existing = await get_by_hash(session, file_hash)
     if existing:
+        _materialize_safely(existing)
         return existing
 
     image = Image(
@@ -71,6 +84,7 @@ async def create_image(
     session.add(image)
     await session.commit()
     await session.refresh(image)
+    _materialize_safely(image)
     return image
 
 
@@ -96,3 +110,4 @@ async def delete_image(
     """删除图片。"""
     await session.delete(image)
     await session.commit()
+    delete_image_media(image.id)

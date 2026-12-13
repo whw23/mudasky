@@ -21,7 +21,7 @@
   - 网关集成测试（httpx）：通过网关 `http://localhost/api` 走完整链路（JWT 验签、CSRF、限流、请求头注入）
 - 前端 E2E 测试（4）使用**生产构建容器**（`docker compose -f docker-compose.yml up`）：
   - 通过网关 `http://localhost` 走完整链路
-  - 生产构建的行为与线上一致（standalone 模式、代码混淆）
+  - 生产构建的行为与线上一致（Next.js 静态导出、OpenResty 托管、代码混淆）
 
 ### 测试验证流程
 
@@ -33,13 +33,14 @@
 | 2. 前端单元测试 | `./scripts/test.sh vitest` | 无需容器 | 组件/hooks/工具函数 |
 | 3. 后端网关测试 | `./scripts/test.sh gateway` | 仅开发容器 | `localhost:80` 走 gateway |
 | 4. 前端 E2E（本地） | `./scripts/test.sh e2e` | 仅生产容器 | 生产容器，自动检查版本 |
-| 5. 前端 E2E（线上） | `./scripts/test.sh e2e:prod` | 无需容器 | 部署后验证，需 PRODUCTION_HOST |
+| 5. 线上只读冒烟 | `./scripts/test.sh e2e:prod` | 无需容器 | 仅 health/version/首页，不写业务数据 |
 | 全部（本地） | `./scripts/test.sh all` | 仅生产容器 | 1-4 依次执行 |
 | 全部（线上） | `./scripts/test.sh all:prod` | 无需容器 | 1+2+5 |
 
-- 脚本通过 `GET /api/version` 校验容器状态（gateway/api/frontend/db 四个服务版本）
+- 脚本通过 `GET /api/version` 校验容器状态（gateway/api/frontend/db 四个逻辑组件版本；生产运行在 app/db 两个容器中）
 - `gateway` 单独运行时拒绝生产容器，`all` 运行时跳过此限制（网关层在两种容器下行为一致）
 - `e2e` 拒绝开发容器（`frontend=dev`），必须用生产容器（`./scripts/dev.sh --prod` 构建）
+- `e2e:prod` 为只读冒烟，禁止对线上数据库运行写入型 Playwright；完整 E2E 在 CI 的一次性 Compose 项目和数据卷中执行
 - 环境变量由脚本从 `env/backend.env` 自动加载，无需手动输入
 
 ### 测试覆盖要求
@@ -68,14 +69,14 @@
 
 | # | 维度 | 基准来源 | 收集方式 | 当前数据 |
 |---|------|----------|----------|----------|
-| 1 | **API 端点** | 动态扫描 `/api/meta/routes` | `page.on("response")` 自动拦截 | ~93 端点（含 4 个 SSR Only） |
+| 1 | **API 端点** | 动态扫描 `/api/meta/routes` | `page.on("response")` 自动拦截 | 131 个 GET/POST 端点 |
 | 2 | **页面路由** | 扫描 `page.tsx` + `PanelGuard` | 任务 `coverage.routes` 声明 | ~36 路由 |
 | 3 | **交互组件** | `e2e/helpers/components.json` | 任务 `coverage.components` 声明 | 35 组件 / 137 元素 |
 | 4 | **安全场景** | `e2e/helpers/security-scenarios.json` | 任务 `coverage.security` 声明 | 11 分类 / 33 场景 |
 | 5 | **正反例** | — | 每个 worker 同时做正向（有权限）和反向（无权限/被拒）测试 | 每个测试目标 ≥2 正例 + ≥2 反例 |
 | 6 | **通过率** | — | `global-teardown` 汇总 pass/fail/breaker/timeout | 0 failed, 0 skipped, 0 flaky（首次通过，不依赖 retry） |
 
-SSR Only API（Server Component 内部调用，Playwright 无法拦截）：`cases/list`、`cases/detail`、`content/article`、`universities/detail`
+静态导出后没有 SSR Only API。浏览器报告只统计 Playwright 页面产生的请求；内部接口及非 UI 端点仍由后端接口/网关 E2E 覆盖，不能把浏览器单套报告的 API 百分比当作整体接口测试覆盖率。
 
 ### 后端单元测试
 
@@ -117,9 +118,8 @@ SSR Only API（Server Component 内部调用，Playwright 无法拦截）：`cas
 - 所有操作通过 UI 执行，禁止直接调 API
 - `INTERNAL_SECRET` 通过 cookie 传递，跳过短信发送（在注册/登录 fn 内部自动设置）
 - 运行命令（本地）：`pnpm --prefix frontend exec playwright test --config e2e/playwright.config.ts`
-- 运行命令（线上）：`TEST_ENV=production pnpm --prefix frontend exec playwright test --config e2e/playwright.config.ts`
-- 重跑失败：`LAST_NOT_PASS=1 pnpm --prefix frontend exec playwright test --config e2e/playwright.config.ts`
-- env 文件切换：`TEST_ENV=production` 加载 `env/production.env`，默认加载 `env/backend.env`
+- 运行命令（线上只读）：`./scripts/test.sh e2e:prod`
+- 完整 E2E 不对线上运行；CI 通过 `scripts/ci-e2e.sh` 启动隔离环境
 
 #### 任务调度模型
 
@@ -133,7 +133,7 @@ SSR Only API（Server Component 内部调用，Playwright 无法拦截）：`cas
 #### 信号机制
 
 任务完成后写信号到 SQLite（`signals.db`，WAL 模式），后续任务通过查询信号判断前置条件。
-- 使用 `better-sqlite3` 同步 API，跨进程安全
+- 使用 Node.js 24 内置 `node:sqlite` 同步 API，WAL + `busy_timeout=10000`，无需原生第三方模块
 - 信号包含 status、data（拦截的 API 列表等）、error 信息
 
 #### 熔断机制
@@ -173,9 +173,9 @@ SSR Only API（Server Component 内部调用，Playwright 无法拦截）：`cas
 - **手机号使用 `constants.ts` 中的固定号码**，禁止 `Date.now()` 生成随机号（跨 worker 需要匹配）
 - **角色变更后必须 SMS 重新登录**（`reload-auth.ts`），不能用 `refreshToken`（后端会删 refresh_token）
 - **禁用/启用用户后也需重新登录**：禁用时 refresh_token 被删，启用后旧 token 仍无效
-- **首页 (`/`) 交互前加 `waitForLoadState("networkidle")`**，Next.js Streaming SSR + React 水合需要时间
+- 首页 (`/`) 交互前等待具体 Header 按钮或弹窗可见，确保静态页面完成 React 水合
 - **admin 页面不用 `networkidle`**，用具体的 heading/row `waitFor` 替代（更快更精确）
-- **`goto()` 保持默认 `load`**，不加 `waitUntil: "domcontentloaded"`（Streaming SSR 内容未到达就返回）
+- **`goto()` 保持默认 `load`**，不加 `waitUntil: "domcontentloaded"`，随后等待具体业务元素
 - **React controlled `<select>` 用 native setter**：`selectOption()` 可能不触发 React `onChange`，需用 `HTMLSelectElement.prototype.value` 的 native setter + `dispatchEvent(new Event('change', { bubbles: true }))`
 - **跨 worker 测试数据名称必须区分**：如 W1 和 W5 同时创建分类时 slug 不能相同
 - **global-setup 清理所有 E2E 数据**：user、role、category、article、success_case、university
@@ -184,10 +184,10 @@ SSR Only API（Server Component 内部调用，Playwright 无法拦截）：`cas
 #### 测试结果
 
 ```
-[Test Results] 193 pass / 0 fail / 0 breaker / 0 timeout (total: 193)
+[Test Results] 198 pass / 0 fail / 0 breaker / 0 timeout (total: 198)
 ```
 
-- 7 个 worker 共 193 个任务（W1:50 W2:27 W3:16 W4:37 W5:25 W6:18 W7:20）
+- 7 个 worker 共 198 个任务（W1:51 W2:27 W3:19 W4:38 W5:25 W6:18 W7:20）
 - 0 failed（含 breaker 和 timeout）为通过标准
 - 不重试（`retries: 0`），首次通过
 
@@ -198,7 +198,7 @@ frontend/e2e/
 ├── framework/
 │   ├── types.ts             # Task, Signal 类型定义
 │   ├── runner.ts            # 任务队列调度器
-│   ├── signal.ts            # SQLite 信号读写（better-sqlite3, WAL）
+│   ├── signal.ts            # SQLite 信号读写（node:sqlite, WAL + busy_timeout）
 │   ├── coverage.ts          # 覆盖率计算脚本
 │   └── scan-totals.ts       # 动态扫描 API 端点和前端路由
 ├── fns/                     # fn 实现，每个功能一个文件（多 worker 共用）

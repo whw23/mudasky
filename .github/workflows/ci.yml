@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  backend-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: >-
+          uv run --project backend/api --extra dev python -m pytest
+          backend/api/tests/ -v --ignore=backend/api/tests/e2e
+
+  frontend-unit-and-static-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.33.0
+      - run: pnpm --prefix frontend install --frozen-lockfile
+      - run: pnpm --prefix frontend test:run
+      - run: pnpm --prefix frontend build
+
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: 创建无秘密的 Compose 校验配置
+        run: |
+          cp env/backend.env.example env/backend.env
+          cp env/gateway.env.example env/gateway.env
+          cp env/db.env.example env/db.env
+          docker compose config --quiet
+          docker compose -f docker-compose.yml config --quiet
+          bash -n scripts/*.sh backend/scripts/*.sh
+
+  production-image-and-e2e:
+    needs: [backend-unit, frontend-unit-and-static-build, compose-config]
+    # Playwright 1.59 尚不支持 ubuntu-latest 当前的 26.04 依赖安装。
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.33.0
+      - run: pnpm --prefix frontend install --frozen-lockfile
+      - run: pnpm --prefix frontend exec playwright install --with-deps chromium
+      - name: 构建生产镜像并在一次性数据卷运行 E2E
+        run: bash scripts/ci-e2e.sh
+        env:
+          E2E_OUTPUT_DIR: ${{ github.workspace }}/test-results/ci-e2e/artifacts
+          E2E_REPORT_DIR: ${{ github.workspace }}/test-results/ci-e2e/report
+          E2E_RUNTIME_DIR: ${{ github.workspace }}/test-results/ci-e2e/runtime
+          E2E_SIGNAL_DIR: ${{ github.workspace }}/test-results/ci-e2e/signals
+      - name: 上传 E2E 报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-e2e-report
+          path: test-results/ci-e2e/
+          if-no-files-found: ignore
+          retention-days: 7

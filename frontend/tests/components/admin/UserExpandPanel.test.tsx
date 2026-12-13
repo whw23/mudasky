@@ -150,6 +150,32 @@ describe("UserExpandPanel", () => {
     })
   })
 
+  it("点击删除按钮打开确认弹窗", async () => {
+    render(<UserExpandPanel userId="u1" onUpdate={onUpdate} />)
+
+    const deleteButton = await screen.findByRole("button", { name: "deleteUser" })
+    await userEvent.click(deleteButton)
+
+    expect(await screen.findByRole("alertdialog")).toBeVisible()
+    expect(screen.getByText("deleteUserConfirmTitle")).toBeInTheDocument()
+  })
+
+  it("确认删除调用 API 并关闭弹窗", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { message: "ok" } })
+    render(<UserExpandPanel userId="u1" onUpdate={onUpdate} />)
+
+    await userEvent.click(await screen.findByRole("button", { name: "deleteUser" }))
+    await userEvent.click(await screen.findByRole("button", { name: "confirmDeleteUser" }))
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        "/admin/users/list/detail/delete",
+        { user_id: "u1" },
+      )
+      expect(onUpdate).toHaveBeenCalled()
+    })
+  })
+
   it("superuser 不显示删除按钮", async () => {
     vi.mocked(api.get).mockImplementation((url: string) => {
       if (url.includes("users/list/detail")) {

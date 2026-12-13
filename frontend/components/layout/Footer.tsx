@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import { useLocalizedConfig } from "@/contexts/ConfigContext"
 import { EditableOverlay } from "@/components/admin/EditableOverlay"
+import { imageVariantUrl } from "@/lib/image"
 
 /** 快速链接：导航键 + 路径 */
 const QUICK_LINKS = [
@@ -66,7 +67,7 @@ function QrSlot({ url, label, placeholder, editable, alwaysShow, onUpload, onCle
       )}
       {displayUrl ? (
         <div className="relative cursor-pointer" onClick={() => editable && fileRef.current?.click()}>
-          <img src={displayUrl} alt={label} className="h-28 w-28 rounded-lg border border-border bg-background object-contain" />
+          <img src={imageVariantUrl(displayUrl, "thumb")} alt={label} className="h-28 w-28 rounded-lg border border-border bg-background object-contain" loading="lazy" decoding="async" />
           {editable && (
             <button type="button"
               onClick={(e) => { e.stopPropagation(); handleClear() }}

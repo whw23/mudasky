@@ -125,7 +125,57 @@ class TestSendSmsCode:
         assert resp.status_code == 422
 
 
-# TestRegister removed - register endpoint was deleted, registration now uses sms-code + login
+class TestRegister:
+    """用户注册端点测试。"""
+
+    @pytest.fixture(autouse=True)
+    def _patch_service(self):
+        with patch("api.auth.router.AuthService") as mock_cls:
+            self.mock_svc = AsyncMock()
+            mock_cls.return_value = self.mock_svc
+            yield
+
+    async def test_register_success(self, client):
+        """注册成功返回用户信息，由网关注入认证 Cookie。"""
+        user = _make_user()
+        self.mock_svc.register.return_value = user
+        self.mock_svc.build_user_response.return_value = _make_user_response()
+        resp = await client.post(
+            "/auth/register",
+            json={
+                "phone": "+86-13800138000",
+                "code": "123456",
+                "username": "testuser",
+                "encrypted_password": "encrypted",
+                "nonce": "nonce",
+            },
+        )
+        assert resp.status_code == 200
+        assert resp.json()["user"]["id"] == "user-001"
+        self.mock_svc.register.assert_awaited_once_with(
+            phone="+86-13800138000",
+            code="123456",
+            username="testuser",
+            encrypted_password="encrypted",
+            nonce="nonce",
+        )
+
+    async def test_register_without_optional_fields(self, client):
+        """用户名和密码可省略。"""
+        self.mock_svc.register.return_value = _make_user()
+        self.mock_svc.build_user_response.return_value = _make_user_response()
+        resp = await client.post(
+            "/auth/register",
+            json={"phone": "+86-13800138000", "code": "123456"},
+        )
+        assert resp.status_code == 200
+
+    async def test_register_invalid_phone(self, client):
+        resp = await client.post(
+            "/auth/register",
+            json={"phone": "invalid", "code": "123456"},
+        )
+        assert resp.status_code == 422
 
 
 class TestLogin:

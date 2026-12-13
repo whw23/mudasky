@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl"
 import { MapPin, Award, GraduationCap, Building2 } from "lucide-react"
 import { Link } from "@/i18n/navigation"
 import api from "@/lib/api"
+import { imageUrl } from "@/lib/image"
 import type { Block } from "@/types/block"
 import { SpotlightOverlay } from "@/components/admin/SpotlightOverlay"
 
@@ -119,14 +120,14 @@ function UniversityGrid({ items, gridCls }: { items: UniversityItem[]; gridCls: 
         return (
           <Link
             key={uni.id}
-            href={`/universities/${uni.id}`}
+            href={`/universities/detail?id=${uni.id}`}
             className="group rounded-lg border bg-white p-6 transition-all hover:-translate-y-1 hover:shadow-md"
           >
             {/* Logo */}
             <div className="flex size-16 items-center justify-center rounded-lg bg-gray-100">
               {uni.logo_image_id ? (
                 <img
-                  src={`/api/public/images/detail?id=${uni.logo_image_id}`}
+                  src={imageUrl(uni.logo_image_id, "thumb")}
                   alt={uni.name}
                   className="size-12 object-contain"
                 />
@@ -170,13 +171,13 @@ function CaseGrid({ items, gridCls }: { items: CaseItem[]; gridCls: string }) {
       {items.map((c) => (
         <Link
           key={c.id}
-          href={`/cases/${c.id}`}
+          href={`/cases/detail?id=${c.id}`}
           className="group rounded-lg border bg-white p-6 transition-all hover:-translate-y-1 hover:shadow-md"
         >
           <div className="flex items-center gap-3">
             {c.avatar_image_id ? (
               <img
-                src={`/api/public/images/detail?id=${c.avatar_image_id}`}
+                src={imageUrl(c.avatar_image_id, "thumb")}
                 alt={c.student_name}
                 className="h-12 w-12 rounded-full object-cover"
               />

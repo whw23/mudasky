@@ -1,15 +1,12 @@
 import { HomeBanner } from "@/components/home/HomeBanner"
 import { PageBlocksRenderer } from "@/components/blocks/PageBlocksRenderer"
-import { fetchPageBlocks } from "@/lib/page-api"
 
-/** 官网首页 */
-export default async function HomePage() {
-  const blocks = await fetchPageBlocks("home")
-
+/** 官网首页。Block 数据由客户端 ConfigContext 获取。 */
+export default function HomePage() {
   return (
     <>
       <HomeBanner />
-      <PageBlocksRenderer pageSlug="home" initialBlocks={blocks} />
+      <PageBlocksRenderer pageSlug="home" />
     </>
   )
 }

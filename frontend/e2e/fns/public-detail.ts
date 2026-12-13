@@ -13,12 +13,23 @@ export type TaskFn = (page: Page, args?: Record<string, unknown>) => Promise<voi
  * args.articleId: 文章ID
  */
 export const verifyArticleDetail: TaskFn = async (page, args) => {
-  const articleId = args?.articleId as string
-  await page.goto(`/news/${articleId}`)
+  const titlePattern = String(args?.titlePattern ?? "")
+  await page.goto("/news/")
   await page.locator("main").waitFor()
+  const articleLink = page.getByRole("link").filter({ hasText: new RegExp(titlePattern) }).first()
+  await expect(articleLink).toBeVisible({ timeout: 15_000 })
+  await articleLink.click()
+  await expect(page).toHaveURL(/\/news\/detail\/\?id=/)
   await expect(page.locator("main")).toBeVisible()
   const text = await page.locator("main").textContent()
   expect(text!.length).toBeGreaterThan(0)
+}
+
+export const verifyCustomPage: TaskFn = async (page, args) => {
+  const slug = String(args?.slug ?? "")
+  const name = String(args?.name ?? "")
+  await page.goto(`/custom/?slug=${encodeURIComponent(slug)}`)
+  await expect(page.getByRole("heading").filter({ hasText: name })).toBeVisible()
 }
 
 /**

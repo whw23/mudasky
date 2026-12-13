@@ -28,6 +28,8 @@ export function StudentTable() {
   const [loading, setLoading] = useState(false)
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null)
 
+  const basePath = pathname.replace(/\/+$/, "")
+
   /** 筛选变化时重置页码 */
   useEffect(() => {
     setPage(1)
@@ -44,7 +46,7 @@ export function StudentTable() {
       }
       if (filterAdvisor) params.advisor_id = filterAdvisor
       const { data } = await api.get<PaginatedResponse<Student>>(
-        `${pathname}/list`,
+        `${basePath}/list`,
         { params },
       )
       setStudents(data.items)
@@ -55,7 +57,7 @@ export function StudentTable() {
     } finally {
       setLoading(false)
     }
-  }, [page, filterAdvisor, myStudents, pathname])
+  }, [page, filterAdvisor, myStudents, basePath])
 
   useEffect(() => {
     fetchStudents()

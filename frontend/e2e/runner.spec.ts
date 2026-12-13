@@ -4,6 +4,7 @@
  */
 
 import { test } from "@playwright/test"
+import { closeDb } from "./framework/signal"
 import { TaskRunner } from "./framework/runner"
 import type { Task } from "./framework/types"
 
@@ -32,7 +33,10 @@ test("run task queue", async ({ page }, testInfo) => {
   const workerName = projectName.split("-")[0]
 
   const runner = new TaskRunner(tasks, workerName, page)
-  const results = await runner.run()
+  const results = await runner.run().finally(() => {
+    // Node 24 会在 worker 退出时销毁环境；先显式关闭原生 SQLite 连接。
+    closeDb()
+  })
 
   // 输出本 worker 结果
   const pass = results.filter((r) => r.status === "pass").length

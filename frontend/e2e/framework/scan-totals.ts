@@ -7,13 +7,8 @@ import path from "node:path"
 
 const EXCLUDED_API_PATHS = new Set<string>([])
 
-/** SSR 专用 API（Server Component 通过内部网络调用，Playwright 拦截不到） */
-export const SSR_ONLY_APIS = new Set([
-  "/api/public/cases/list",
-  "/api/public/cases/detail/{case_id}",
-  "/api/public/content/article/{article_id}",
-  "/api/public/universities/detail/{university_id}",
-])
+/** 静态前端没有 SSR 专用 API，所有公开数据均可由浏览器直接请求。 */
+export const SSR_ONLY_APIS = new Set<string>()
 
 /** 从后端 /api/meta/routes 获取所有 API 端点 */
 export async function scanApiEndpoints(

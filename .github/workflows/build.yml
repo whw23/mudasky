@@ -6,7 +6,8 @@ on:
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  # 部署与备份不可被后续 push 中途取消，相同 ref 串行执行。
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
@@ -14,34 +15,74 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  verify-main-merge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      merged: ${{ steps.verify.outputs.merged }}
+    steps:
+      - name: 确认 main 提交来自已合并 PR
+        id: verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          # 合并事件与 commit→PR 索引之间可能存在短暂延迟。
+          for attempt in 1 2 3; do
+            gh api "repos/${REPOSITORY}/commits/${COMMIT_SHA}/pulls" > associated-pulls.json
+            if python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          with open("associated-pulls.json") as file:
+              pulls = json.load(file)
+          matched = any(
+              pr.get("merged_at") and
+              pr.get("merge_commit_sha") == os.environ["COMMIT_SHA"] and
+              pr.get("base", {}).get("ref") == "main"
+              for pr in pulls
+          )
+          sys.exit(0 if matched else 1)
+          PY
+            then
+              echo "merged=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "merged=false" >> "$GITHUB_OUTPUT"
+          echo "该 main push 不对应已合并 PR，跳过构建发布与部署。"
+
   # 检测哪些服务的代码有改动
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      gateway: ${{ steps.filter.outputs.gateway }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-      api: ${{ steps.filter.outputs.api }}
+      app: ${{ steps.filter.outputs.app }}
       db: ${{ steps.filter.outputs.db }}
       deploy: ${{ steps.filter.outputs.deploy }}
-      any_build: ${{ steps.filter.outputs.gateway == 'true' || steps.filter.outputs.frontend == 'true' || steps.filter.outputs.api == 'true' || steps.filter.outputs.db == 'true' }}
-      any: ${{ steps.filter.outputs.gateway == 'true' || steps.filter.outputs.frontend == 'true' || steps.filter.outputs.api == 'true' || steps.filter.outputs.db == 'true' || steps.filter.outputs.deploy == 'true' }}
+      any_build: ${{ steps.filter.outputs.app == 'true' || steps.filter.outputs.db == 'true' }}
+      any: ${{ steps.filter.outputs.app == 'true' || steps.filter.outputs.db == 'true' || steps.filter.outputs.deploy == 'true' }}
     steps:
       - uses: actions/checkout@v5
       - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
-            gateway:
+            app:
+              - 'Dockerfile.app'
+              - 'deploy/**'
               - 'gateway/**'
               - '!gateway/**/*.md'
-            frontend:
               - 'frontend/**'
               - '!frontend/e2e/**'
               - '!frontend/**/*.test.*'
               - '!frontend/vitest.config.ts'
               - '!frontend/test-results/**'
               - '!frontend/**/*.md'
-            api:
               - 'backend/**'
               - '!backend/api/tests/**'
               - '!backend/**/*.md'
@@ -50,12 +91,14 @@ jobs:
             deploy:
               - 'docker-compose.yml'
               - 'db/init.sql'
+              - 'scripts/backup-db.sh'
 
-  build-gateway:
-    needs: [detect-changes, test-backend-unit, test-frontend-unit]
+  build-app:
+    needs: [verify-main-merge, detect-changes, test-backend-unit, test-frontend-unit]
     if: >-
       !cancelled()
-      && needs.detect-changes.outputs.gateway == 'true'
+      && needs.verify-main-merge.outputs.merged == 'true'
+      && needs.detect-changes.outputs.app == 'true'
       && !contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest
     permissions:
@@ -72,79 +115,21 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: 构建并推送镜像
+      - name: 构建并推送一体化应用镜像
         uses: docker/build-push-action@v7
         with:
-          context: ./gateway
+          context: .
+          file: Dockerfile.app
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/mudasky-gateway:latest
-          build-args: BUILD_VERSION=${{ steps.version.outputs.tag }}
-          labels: org.opencontainers.image.revision=${{ github.sha }}
-
-  build-frontend:
-    needs: [detect-changes, test-frontend-unit]
-    if: >-
-      !cancelled()
-      && needs.detect-changes.outputs.frontend == 'true'
-      && !contains(needs.*.result, 'failure')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v5
-      - name: 生成版本号
-        id: version
-        run: echo "tag=$(TZ=Asia/Shanghai date +%Y%m%d)-$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_OUTPUT
-      - name: 登录 GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: 构建并推送镜像
-        uses: docker/build-push-action@v7
-        with:
-          context: ./frontend
-          push: true
-          tags: ghcr.io/${{ github.repository_owner }}/mudasky-frontend:latest
-          build-args: BUILD_VERSION=${{ steps.version.outputs.tag }}
-          labels: org.opencontainers.image.revision=${{ github.sha }}
-
-  build-api:
-    needs: [detect-changes, test-backend-unit]
-    if: >-
-      !cancelled()
-      && needs.detect-changes.outputs.api == 'true'
-      && !contains(needs.*.result, 'failure')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v5
-      - name: 生成版本号
-        id: version
-        run: echo "tag=$(TZ=Asia/Shanghai date +%Y%m%d)-$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_OUTPUT
-      - name: 登录 GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: 构建并推送镜像
-        uses: docker/build-push-action@v7
-        with:
-          context: ./backend
-          file: ./backend/api/Dockerfile
-          push: true
-          tags: ghcr.io/${{ github.repository_owner }}/mudasky-api:latest
+          tags: ghcr.io/${{ github.repository_owner }}/mudasky-app:latest
           build-args: BUILD_VERSION=${{ steps.version.outputs.tag }}
           labels: org.opencontainers.image.revision=${{ github.sha }}
 
   build-db:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.db == 'true'
+    needs: [verify-main-merge, detect-changes]
+    if: >-
+      needs.verify-main-merge.outputs.merged == 'true'
+      && needs.detect-changes.outputs.db == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -186,17 +171,15 @@ jobs:
         with:
           version: latest
       - name: 安装依赖
-        run: pnpm --prefix frontend install
+        run: pnpm --prefix frontend install --frozen-lockfile
       - name: 运行前端单元测试
-        run: pnpm --prefix frontend test
+        run: pnpm --prefix frontend test:run
 
   cleanup-registry:
-    needs: [build-gateway, build-frontend, build-api, build-db]
+    needs: [build-app, build-db]
     if: >-
       !cancelled()
-      && (needs.build-gateway.result == 'success'
-          || needs.build-frontend.result == 'success'
-          || needs.build-api.result == 'success'
+      && (needs.build-app.result == 'success'
           || needs.build-db.result == 'success')
     runs-on: ubuntu-latest
     permissions:
@@ -205,12 +188,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - package: mudasky-gateway
-            should_run: ${{ needs.build-gateway.result == 'success' }}
-          - package: mudasky-frontend
-            should_run: ${{ needs.build-frontend.result == 'success' }}
-          - package: mudasky-api
-            should_run: ${{ needs.build-api.result == 'success' }}
+          - package: mudasky-app
+            should_run: ${{ needs.build-app.result == 'success' }}
           - package: mudasky-db
             should_run: ${{ needs.build-db.result == 'success' }}
 
@@ -233,9 +212,10 @@ jobs:
             done
 
   deploy:
-    needs: [detect-changes, build-gateway, build-frontend, build-api, build-db, test-backend-unit, test-frontend-unit]
+    needs: [verify-main-merge, detect-changes, build-app, build-db, test-backend-unit, test-frontend-unit]
     if: >-
       !cancelled()
+      && needs.verify-main-merge.outputs.merged == 'true'
       && needs.detect-changes.outputs.any == 'true'
       && !contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest
@@ -280,6 +260,9 @@ jobs:
           CONTACT_WECHAT=${{ vars.CONTACT_WECHAT }}
           CONTACT_REGISTERED_ADDRESS=${{ vars.CONTACT_REGISTERED_ADDRESS }}
           CACHE_MAX_AGE=${{ vars.CACHE_MAX_AGE }}
+          IMAGE_CACHE_MAX_AGE=31536000
+          MEDIA_ROOT=/media
+          IMAGE_X_ACCEL_PREFIX=/internal/media/
           ENVEOF
 
           cat > env/gateway.env << 'ENVEOF'
@@ -293,14 +276,6 @@ jobs:
           POSTGRES_DB=${{ secrets.DB_NAME }}
           POSTGRES_USER=${{ secrets.DB_USER }}
           POSTGRES_PASSWORD=${{ secrets.DB_PASSWORD }}
-          ENVEOF
-
-          cat > env/worker.env << 'ENVEOF'
-          DB_HOST=db
-          DB_PORT=5432
-          DB_NAME=${{ secrets.DB_NAME }}
-          DB_USER=${{ secrets.DB_USER }}
-          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
           ENVEOF
 
       - name: 配置 SSH
@@ -319,10 +294,11 @@ jobs:
         run: |
           # 确保服务器目录结构存在
           ssh -p ${{ secrets.SERVER_PORT }} -i ~/.ssh/deploy_key ${SSH_DEST} \
-            "mkdir -p ~/mudasky/db ~/mudasky/env"
+            "mkdir -p ~/mudasky/db ~/mudasky/env ~/mudasky/scripts ~/mudasky/backups"
 
           scp ${SSH_OPTS} docker-compose.yml ${SSH_DEST}:~/mudasky/
           scp ${SSH_OPTS} db/init.sql ${SSH_DEST}:~/mudasky/db/
+          scp ${SSH_OPTS} scripts/backup-db.sh ${SSH_DEST}:~/mudasky/scripts/
           scp ${SSH_OPTS} env/*.env ${SSH_DEST}:~/mudasky/env/
 
       - name: 部署到服务器
@@ -341,15 +317,26 @@ jobs:
             set -e
             cd ~/mudasky
 
+            # 任何镜像/容器变更之前先备份并校验；失败会直接中止部署。
+            BUILD_TAG="${BUILD_TAG}" bash scripts/backup-db.sh
+
             # 登录 ghcr.io
             echo "${GHCR_PAT}" | docker login ghcr.io -u "${REPO_OWNER}" --password-stdin
 
-            # 拉取最新镜像（网络不稳定时最多重试 3 次）
+            # 拉取最新镜像（网络不稳定时最多重试 3 次），全部失败则中止。
+            pull_ok=false
             for i in 1 2 3; do
-              docker compose -f docker-compose.yml pull && break
+              if docker compose -f docker-compose.yml pull; then
+                pull_ok=true
+                break
+              fi
               echo "拉取失败，第 ${i} 次重试..."
               sleep 10
             done
+            if [ "${pull_ok}" != true ]; then
+              echo "镜像拉取连续失败，中止部署。"
+              exit 1
+            fi
 
             # 持久化环境变量，重启后不丢失
             grep -q '^DB_VERSION=' .env 2>/dev/null \
@@ -391,47 +378,16 @@ jobs:
             exit 1
           DEPLOY_EOF
 
-  e2e-test:
+  post-deploy-smoke:
     needs: deploy
-    if: always() && vars.ENABLE_E2E == '1' && needs.deploy.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: 检出代码
-        uses: actions/checkout@v5
-      - name: 安装 Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - name: 安装 pnpm
-        uses: pnpm/action-setup@v5
-        with:
-          version: latest
-      - name: 安装依赖
-        run: pnpm --prefix frontend install
-      - name: 安装 Playwright 浏览器
-        run: pnpm --prefix frontend exec playwright install --with-deps chromium
-      - name: 生成 production.env
+      - name: 只读生产冒烟检查（不写入业务数据）
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          GATEWAY_PORT: ${{ secrets.GATEWAY_PORT }}
         run: |
-          mkdir -p env
-          cat > env/production.env << 'ENVEOF'
-          BASE_URL=http://${{ secrets.SERVER_HOST }}
-          INTERNAL_SECRET=${{ secrets.INTERNAL_SECRET }}
-          SEED_USER_1_USERNAME=${{ secrets.SEED_USER_1_USERNAME }}
-          SEED_USER_1_PASSWORD=${{ secrets.SEED_USER_1_PASSWORD }}
-          DB_HOST=${{ secrets.SERVER_HOST }}
-          DB_PORT=${{ secrets.DB_EXTERNAL_PORT }}
-          DB_NAME=${{ secrets.DB_NAME }}
-          DB_USER=${{ secrets.DB_USER }}
-          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
-          ENVEOF
-      - name: 运行 E2E 测试
-        run: |
-          TEST_ENV=production pnpm --prefix frontend exec \
-            playwright test --config e2e/playwright.config.ts
-      - name: 上传测试报告
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-report
-          path: frontend/test-results/
-          retention-days: 7
+          BASE_URL="http://${SERVER_HOST}:${GATEWAY_PORT:-80}"
+          curl -fsS "$BASE_URL/api/health"
+          curl -fsS "$BASE_URL/api/version"
+          curl -fsS -o /dev/null "$BASE_URL/"

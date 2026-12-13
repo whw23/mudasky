@@ -63,7 +63,8 @@ export const tasks: Task[] = [
     id: "w6_view_contacts",
     worker: "w6",
     name: "查看联系人列表",
-    requires: ["w6_reload_auth"],
+    // 与 W3 共用访客联系人，串行操作避免另一方刷新列表时卸载展开面板。
+    requires: ["w6_reload_auth", "w3_upgrade_contact"],
     fn: viewContactList,
     coverage: {
       routes: ["/admin/contacts"],

@@ -6,6 +6,7 @@
  */
 
 import { getLocalizedValue } from "@/lib/i18n-config"
+import { imageUrl } from "@/lib/image"
 
 interface CityCardProps {
   card: Record<string, any>
@@ -25,7 +26,7 @@ export function CityCard({ card, locale }: CityCardProps) {
         {card.image_id && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`/api/public/images/detail?id=${card.image_id}`}
+            src={imageUrl(card.image_id, "card")}
             alt={city}
             className="size-full object-cover"
             loading="lazy"

@@ -39,12 +39,14 @@ export function ContactTable() {
   const [loading, setLoading] = useState(false)
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null)
 
+  const basePath = pathname.replace(/\/+$/, "")
+
   /** 获取联系人列表 */
   const fetchContacts = useCallback(async () => {
     setLoading(true)
     try {
       const { data } = await api.get<PaginatedResponse<ContactUser>>(
-        `${pathname}/list`,
+        `${basePath}/list`,
         { params: { page, page_size: 20 } },
       )
       setContacts(data.items)
@@ -55,7 +57,7 @@ export function ContactTable() {
     } finally {
       setLoading(false)
     }
-  }, [page, pathname])
+  }, [page, basePath])
 
   useEffect(() => {
     fetchContacts()

@@ -4,7 +4,7 @@
  */
 
 import { Link } from "@/i18n/navigation"
-import { type Article } from "@/lib/content-api"
+import { type Article } from "@/types/content"
 
 /** 组件属性 */
 interface ArticleSectionProps {
@@ -43,7 +43,7 @@ export function ArticleSection({
           {articles.map((article) => (
             <Link
               key={article.id}
-              href={`${basePath}/${article.id}`}
+              href={`${basePath}/detail?id=${article.id}`}
               className="group rounded-lg border bg-white p-6 transition-all hover:-translate-y-1 hover:shadow-md"
             >
               <span className="text-xs text-muted-foreground">

@@ -6,6 +6,7 @@ import { icons, Trash2 } from "lucide-react"
 import { useLocalizedConfig } from "@/contexts/ConfigContext"
 import { EditableOverlay } from "@/components/admin/EditableOverlay"
 import { resolveIcon } from "@/lib/icon-utils"
+import { imageUrl as getImageUrl } from "@/lib/image"
 
 /**
  * 关于我们页面的联系方式区块。
@@ -74,7 +75,7 @@ export function ContactInfoSection({
         <div className={`grid gap-6 sm:grid-cols-2 ${maxColumns >= 3 ? "lg:grid-cols-3" : ""}`}>
           {displayItems.map((item, index) => {
             const Icon = resolveIcon(item.icon, icons.Info)!
-            const imageUrl = item.image_id ? `/api/public/images/detail?id=${item.image_id}` : ""
+            const imageUrl = item.image_id ? getImageUrl(item.image_id, "thumb") : ""
 
             const content = (
               <div className="flex h-full items-start gap-3 rounded-lg bg-white p-5">
@@ -89,7 +90,7 @@ export function ContactInfoSection({
                 </div>
                 {imageUrl && item.hover_zoom && <QrPopover url={imageUrl} alt={item.label} />}
                 {imageUrl && !item.hover_zoom && (
-                  <img src={imageUrl} alt={item.label} className="size-16 rounded border object-contain" />
+                  <img src={imageUrl} alt={item.label} className="size-16 rounded border object-contain" loading="lazy" decoding="async" />
                 )}
               </div>
             )

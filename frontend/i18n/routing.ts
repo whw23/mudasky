@@ -1,6 +1,6 @@
 /**
  * i18n 路由配置。
- * 定义支持的语言和默认语言。
+ * 静态导出不运行 Next Proxy，因此所有语言都使用显式路径前缀。
  */
 
 import { defineRouting } from "next-intl/routing"
@@ -8,5 +8,5 @@ import { defineRouting } from "next-intl/routing"
 export const routing = defineRouting({
   locales: ["zh", "en", "ja", "de"],
   defaultLocale: "zh",
-  localePrefix: "as-needed",
+  localePrefix: "always",
 })

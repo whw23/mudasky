@@ -99,7 +99,7 @@ export function UserTable() {
             </tr>
           </thead>
           <tbody>
-            {loading ? (
+            {loading && users.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                   {t("loading")}

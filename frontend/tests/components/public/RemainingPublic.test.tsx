@@ -60,13 +60,13 @@ describe("ImageGallery 边界场景", () => {
     /* 主图区域的 img（非按钮内的） */
     const allImgs = screen.getAllByAltText("画廊 - 1")
     const mainImg = allImgs.find((img) => !img.closest("button"))
-    expect(mainImg).toHaveAttribute("src", "/api/public/images/detail?id=id-a")
+    expect(mainImg).toHaveAttribute("src", "/api/public/images/detail?id=id-a&variant=card")
   })
 
   it("图片 URL 格式正确", () => {
     render(<ImageGallery imageIds={["abc-123"]} alt="测试" />)
 
     const img = screen.getByAltText("测试 - 1")
-    expect(img.getAttribute("src")).toBe("/api/public/images/detail?id=abc-123")
+    expect(img.getAttribute("src")).toBe("/api/public/images/detail?id=abc-123&variant=card")
   })
 })

@@ -108,7 +108,7 @@ describe("CityCard", () => {
     )
 
     const img = screen.getByAltText("巴黎")
-    expect(img).toHaveAttribute("src", "/api/public/images/detail?id=img-paris")
+    expect(img).toHaveAttribute("src", "/api/public/images/detail?id=img-paris&variant=card")
   })
 
   it("无图片 ID 时不渲染图片", () => {

@@ -9,6 +9,7 @@ import { Banner } from "@/components/layout/Banner"
 
 describe("Banner", () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -78,8 +79,12 @@ describe("Banner", () => {
     const gradientBg = container.querySelector(".bg-\\[\\#88c8f7\\]")
     expect(gradientBg).toBeNull()
 
-    const bgElements = container.querySelectorAll(".bg-cover")
-    expect(bgElements.length).toBe(2)
+    const images = container.querySelectorAll("img")
+    expect(images).toHaveLength(1)
+    expect(images[0]).toHaveAttribute(
+      "src",
+      "/api/public/images/detail?id=img-1&variant=banner",
+    )
   })
 
   it("单张图片不启动轮播定时器", () => {
@@ -89,9 +94,9 @@ describe("Banner", () => {
       <Banner title="关于我们" imageIds={["img-1"]} />,
     )
 
-    const bgElement = container.querySelector(".bg-cover")!
-    expect(bgElement).toBeInTheDocument()
-    expect((bgElement as HTMLElement).style.opacity).toBe("1")
+    const image = container.querySelector("img")!
+    expect(image).toBeInTheDocument()
+    expect(image).toHaveAttribute("loading", "eager")
 
     vi.useRealTimers()
   })
@@ -103,14 +108,19 @@ describe("Banner", () => {
       <Banner title="关于我们" imageIds={["img-1", "img-2", "img-3"]} />,
     )
 
-    const bgElements = container.querySelectorAll(".bg-cover")
-    expect((bgElements[0] as HTMLElement).style.opacity).toBe("1")
-    expect((bgElements[1] as HTMLElement).style.opacity).toBe("0")
+    expect(container.querySelectorAll("img")).toHaveLength(1)
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      "/api/public/images/detail?id=img-1&variant=banner",
+    )
 
     act(() => { vi.advanceTimersByTime(5000) })
 
-    expect((bgElements[0] as HTMLElement).style.opacity).toBe("0")
-    expect((bgElements[1] as HTMLElement).style.opacity).toBe("1")
+    expect(container.querySelectorAll("img")).toHaveLength(1)
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      "/api/public/images/detail?id=img-2&variant=banner",
+    )
 
     vi.useRealTimers()
   })

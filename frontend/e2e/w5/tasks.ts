@@ -178,7 +178,7 @@ export const tasks: Task[] = [
     requires: ["w5_reload_auth"],
     fn: createCase,
     fnArgs: {
-      studentName: `E2E_239_学生-${TS}`,
+      studentName: `E2E_239_学生W5-${TS}`,
       university: "E2E_239_大学",
       program: "计算机科学",
       year: 2026,
@@ -201,7 +201,7 @@ export const tasks: Task[] = [
     requires: ["w5_create_case"],
     fn: editCase,
     fnArgs: {
-      studentName: `E2E_239_学生-${TS}`,
+      studentName: `E2E_239_学生W5-${TS}`,
       newUniversity: "E2E_239_大学-edited",
     },
     backupWorkers: ["w1"],
@@ -216,7 +216,7 @@ export const tasks: Task[] = [
     name: "删除案例",
     requires: ["w5_edit_case"],
     fn: deleteCase,
-    fnArgs: { studentName: `E2E_239_学生-${TS}` },
+    fnArgs: { studentName: `E2E_239_学生W5-${TS}` },
     backupWorkers: ["w1"],
     coverage: {
       api: ["/api/admin/web-settings/cases/list/detail/delete"],

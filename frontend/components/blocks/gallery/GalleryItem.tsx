@@ -9,6 +9,7 @@ import { useLocale } from "next-intl"
 import { Item } from "react-photoswipe-gallery"
 import { ZoomIn } from "lucide-react"
 import { getLocalizedValue } from "@/lib/i18n-config"
+import { imageSrcSet, imageUrl } from "@/lib/image"
 
 interface GalleryItemProps {
   imageId: string
@@ -21,14 +22,15 @@ interface GalleryItemProps {
 /** 画廊图片卡片 */
 export function GalleryItem({ imageId, caption, width, height, className = "" }: GalleryItemProps) {
   const locale = useLocale()
-  const src = `/api/public/images/detail?id=${imageId}`
+  const src = imageUrl(imageId)
+  const thumbnail = imageUrl(imageId, "thumb")
   const alt = getLocalizedValue(caption, locale) || ""
   const captionText = getLocalizedValue(caption, locale) || ""
 
   return (
     <Item
       original={src}
-      thumbnail={src}
+      thumbnail={thumbnail}
       width={width || 1200}
       height={height || 800}
       caption={captionText}
@@ -42,10 +44,13 @@ export function GalleryItem({ imageId, caption, width, height, className = "" }:
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={src}
+            src={thumbnail}
+            srcSet={imageSrcSet(imageId)}
+            sizes="(max-width: 768px) 100vw, 50vw"
             alt={alt}
             className="size-full object-cover transition-transform duration-500 group-hover:scale-110"
             loading="lazy"
+            decoding="async"
           />
           {/* hover 遮罩 + 放大图标 */}
           <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/20" />

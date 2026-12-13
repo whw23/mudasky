@@ -6,8 +6,8 @@
 import { describe, it, expect, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 
-vi.mock("next/link", () => ({
-  default: ({ href, children, className }: any) => (
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, className }: any) => (
     <a href={href} className={className}>{children}</a>
   ),
 }))
@@ -45,7 +45,7 @@ describe("ArticleCard", () => {
     render(<ArticleCard {...baseProps} />)
 
     const link = screen.getByRole("link")
-    expect(link).toHaveAttribute("href", "/news/1")
+    expect(link).toHaveAttribute("href", "/news/detail?id=1")
   })
 
   it("有封面图时渲染图片", () => {

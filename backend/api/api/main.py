@@ -129,15 +129,20 @@ async def list_routes(request: Request) -> list[dict]:
             code="INTERNAL_API_FORBIDDEN",
         )
 
+    # FastAPI 新版会以 _IncludedRouter 表示 include_router 注册的路由，
+    # 直接遍历 api.routes 会漏掉业务端点；公开 OpenAPI 生成器会展开它们。
+    from fastapi.openapi.utils import get_openapi
+
+    schema = get_openapi(
+        title=api.title,
+        version=api.version,
+        routes=api.routes,
+    )
     routes = []
-    for route in api.routes:
-        if hasattr(route, "methods") and hasattr(route, "path"):
-            for method in route.methods:
-                if method in ("GET", "POST"):
-                    routes.append({
-                        "method": method,
-                        "path": route.path,
-                    })
+    for path, path_item in schema["paths"].items():
+        for method in ("GET", "POST"):
+            if method.lower() in path_item:
+                routes.append({"method": method, "path": path})
     return routes
 
 

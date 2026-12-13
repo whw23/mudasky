@@ -22,6 +22,7 @@ import { Pagination } from "@/components/common/Pagination"
 import { UniversitySearch } from "@/components/public/UniversitySearch"
 import { EditableOverlay } from "@/components/admin/EditableOverlay"
 import api from "@/lib/api"
+import { imageUrl } from "@/lib/image"
 import type { University, PaginatedResponse } from "@/types"
 
 const PAGE_SIZE = 12
@@ -177,9 +178,11 @@ export function UniversityList({ editable = false, onEdit, onAdd, onDelete, onMa
                   <div className="flex size-16 items-center justify-center rounded-lg bg-gray-100">
                     {uni.logo_image_id ? (
                       <img
-                        src={`/api/public/images/detail?id=${uni.logo_image_id}`}
+                        src={imageUrl(uni.logo_image_id, "thumb")}
                         alt={uni.name}
                         className="size-12 object-contain"
+                        loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <Building2 className="size-8 text-gray-400 transition-colors group-hover:text-primary" />
@@ -271,7 +274,7 @@ export function UniversityList({ editable = false, onEdit, onAdd, onDelete, onMa
               return (
                 <Link
                   key={uni.id}
-                  href={`/universities/${uni.id}`}
+                  href={`/universities/detail?id=${uni.id}`}
                   className="group h-full rounded-lg border bg-white p-6 transition-all hover:-translate-y-1 hover:shadow-md"
                 >
                   {cardContent}

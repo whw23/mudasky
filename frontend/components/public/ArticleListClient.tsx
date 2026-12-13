@@ -13,6 +13,7 @@ import { Pin, PinOff } from "lucide-react"
 import { toast } from "sonner"
 import { Link } from "@/i18n/navigation"
 import api from "@/lib/api"
+import { imageVariantUrl } from "@/lib/image"
 import { EditableOverlay } from "@/components/admin/EditableOverlay"
 
 /** 分类颜色映射 */
@@ -304,9 +305,11 @@ function ArticleCard({
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       {article.cover_image && (
         <img
-          src={article.cover_image}
+          src={imageVariantUrl(article.cover_image, "thumb")}
           alt={article.title}
           className="hidden h-20 w-32 shrink-0 rounded object-cover sm:block"
+          loading="lazy"
+          decoding="async"
         />
       )}
       <div className="flex-1">
@@ -395,7 +398,7 @@ function ArticleCard({
   }
 
   return (
-    <Link href={`/${categorySlug}/${article.id}`} className={cls}>
+    <Link href={`/${categorySlug}/detail?id=${article.id}`} className={cls}>
       {inner}
     </Link>
   )

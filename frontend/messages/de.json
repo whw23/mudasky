@@ -619,6 +619,7 @@
       "desc": "Eine europäische Spitzen-Technische Universität und IDEA-League-Mitglied, deren Ingenieurabsolventen bei Arbeitgebern hoch geschätzt sind."
     },
     "searchPlaceholder": "Universität, Stadt suchen...",
+    "searchButton": "Universität suchen",
     "countryFilter": "Nach Land filtern",
     "allCountries": "Alle Länder",
     "allProvinces": "Alle Bundesländer",

@@ -16,8 +16,13 @@ async function gotoUserAndExpand(page: Page, keyword: string): Promise<void> {
   // 从 phone 中提取本地号码用于搜索
   const searchTerm = keyword.replace(/^\+\d{1,4}-/, "")
 
-  // 搜索用户
+  // 等待防抖后的搜索请求，避免展开旧列表中的同名行后被刷新卸载。
+  const searchResponse = page.waitForResponse(
+    (r) => r.url().includes("/admin/users/list") && r.url().includes("search=") && r.status() === 200,
+    { timeout: 15_000 },
+  )
   await page.getByPlaceholder("搜索用户名或手机号").fill(searchTerm)
+  await searchResponse
 
   // 等待搜索结果
   const row = page.getByRole("row", { name: new RegExp(searchTerm) })
@@ -123,23 +128,26 @@ export async function forceLogout(page: Page, args?: Record<string, unknown>): P
 
 /** 删除用户（触发 /api/admin/users/list/detail/delete） */
 export async function deleteUser(page: Page, args?: Record<string, unknown>): Promise<void> {
-  const phone = String(args?.phone ?? args?.username ?? "")
+  const phone = String(args?.phone ?? args?.username ?? args?.keyword ?? "")
 
   await gotoUserAndExpand(page, phone)
 
   // 点击删除用户按钮
-  const section = page.getByRole("heading", { name: "删除用户" }).locator("..")
-  await section.getByRole("button", { name: "删除用户" }).click()
+  const section = page.getByRole("heading", { name: "删除用户", exact: true }).locator("..")
+  await section.getByRole("button", { name: "删除用户", exact: true }).click()
 
   // 等待确认弹窗
   const alertDialog = page.getByRole("alertdialog")
   await expect(alertDialog).toBeVisible()
 
   const deleteResponse = page.waitForResponse(
-    (r) => r.url().includes("/api/admin/users/list/detail/delete") && r.request().method() === "POST" && r.status() === 200,
+    (r) => r.url().includes("/api/admin/users/list/detail/delete") && r.request().method() === "POST",
     { timeout: 15_000 },
   )
-  await alertDialog.getByRole("button", { name: /确认|删除/ }).click()
-  await deleteResponse
+  await alertDialog.getByRole("button", { name: "确认删除", exact: true }).click()
+  const response = await deleteResponse
+  if (!response.ok()) {
+    throw new Error(`删除用户失败: ${response.status()} ${await response.text()}`)
+  }
   await expect(alertDialog).not.toBeVisible()
 }

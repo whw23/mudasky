@@ -2,7 +2,7 @@
  * 跨 worker 信号协调（SQLite）。
  */
 
-import Database from "better-sqlite3"
+import { DatabaseSync } from "node:sqlite"
 import * as path from "path"
 import * as fs from "fs"
 import type { Signal, SignalStatus } from "./types"
@@ -12,14 +12,16 @@ const E2E_RUNTIME_DIR =
 
 const DB_PATH = path.join(E2E_RUNTIME_DIR, "signals.db")
 
-let _db: Database.Database | null = null
+let _db: DatabaseSync | null = null
 
 /** 获取数据库实例（单例）。 */
-function getDb(): Database.Database {
+function getDb(): DatabaseSync {
   if (!_db) {
     fs.mkdirSync(path.dirname(DB_PATH), { recursive: true })
-    _db = new Database(DB_PATH)
-    _db.pragma("journal_mode = WAL")
+    _db = new DatabaseSync(DB_PATH)
+    // 7 个 worker 共享 WAL；写入锁等待而不是立即抛 database is locked。
+    _db.exec("PRAGMA busy_timeout = 10000")
+    _db.exec("PRAGMA journal_mode = WAL")
     _db.exec(`
       CREATE TABLE IF NOT EXISTS signals (
         task_id TEXT PRIMARY KEY,

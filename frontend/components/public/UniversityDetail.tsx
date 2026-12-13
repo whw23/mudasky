@@ -9,6 +9,7 @@ import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 import api from "@/lib/api"
+import { imageUrl } from "@/lib/image"
 import { ImageGallery } from "./ImageGallery"
 import { UniversityMap } from "./UniversityMap"
 import { SafeHtml } from "@/components/common/SafeHtml"
@@ -110,7 +111,7 @@ export function UniversityDetail({ universityId }: Props) {
       <div className="flex items-start gap-6">
         {data.logo_image_id && (
           <img
-            src={`/api/public/images/detail?id=${data.logo_image_id}`}
+            src={imageUrl(data.logo_image_id, "thumb")}
             alt={data.name}
             className="h-24 w-24 rounded-lg object-contain"
           />
@@ -259,7 +260,7 @@ export function UniversityDetail({ universityId }: Props) {
             {data.related_cases.map((c) => (
               <Link
                 key={c.id}
-                href={`/cases/${c.id}`}
+                href={`/cases/detail?id=${c.id}`}
                 className="rounded-lg border p-4 transition-colors hover:bg-gray-50"
               >
                 <div className="font-medium">{c.student_name}</div>

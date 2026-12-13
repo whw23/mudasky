@@ -1,4 +1,5 @@
-import Link from "next/link"
+import { Link } from "@/i18n/navigation"
+import { imageVariantUrl } from "@/lib/image"
 
 /**
  * 文章卡片
@@ -32,7 +33,7 @@ export function ArticleCard({
   const { day, monthYear } = formatDate(date)
 
   return (
-    <Link href={`/news/${id}`} className="group block">
+    <Link href={`/news/detail?id=${id}`} className="group block">
       <div className="flex gap-4 rounded-lg border p-4 transition-colors group-hover:bg-primary group-hover:text-white">
         {/* 日期显示 */}
         <div className="flex shrink-0 flex-col items-center justify-center">
@@ -54,9 +55,11 @@ export function ArticleCard({
         {image && (
           <div className="hidden shrink-0 sm:block">
             <img
-              src={image}
+              src={imageVariantUrl(image, "thumb")}
               alt={title}
               className="size-20 rounded object-cover"
+              loading="lazy"
+              decoding="async"
             />
           </div>
         )}

@@ -11,7 +11,7 @@ vi.mock("next-intl", () => ({
 }))
 
 vi.mock("@/i18n/navigation", () => ({
-  usePathname: () => "/admin/students",
+  usePathname: () => "/admin/students/",
 }))
 
 vi.mock("@/lib/api", () => ({
@@ -80,6 +80,10 @@ describe("StudentTable", () => {
 
     /* 顾问 ID 输入 */
     expect(screen.getByPlaceholderText("advisorIdPlaceholder")).toBeInTheDocument()
+    expect(api.get).toHaveBeenCalledWith(
+      "/admin/students/list",
+      expect.objectContaining({ params: expect.objectContaining({ my_students: true }) }),
+    )
 
     /* 表头 */
     await waitFor(() => {

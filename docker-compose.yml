@@ -3,62 +3,37 @@ x-common: &common
     TZ: Asia/Shanghai
 
 services:
-  gateway:
+  app:
     <<: *common
-    image: ghcr.io/whw23/mudasky-gateway:latest
+    image: ghcr.io/whw23/mudasky-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.app
     restart: unless-stopped
     deploy:
       resources:
         limits:
-          memory: 64M
+          memory: 768M
     ports:
       - "${GATEWAY_PORT:-80}:80"
-    env_file: env/gateway.env
-    depends_on:
-      api:
-        condition: service_healthy
-      frontend:
-        condition: service_started
-
-  frontend:
-    <<: *common
-    image: ghcr.io/whw23/mudasky-frontend:latest
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 512M
-    depends_on:
-      api:
-        condition: service_healthy
-
-  api:
-    <<: *common
-    image: ghcr.io/whw23/mudasky-api:latest
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 512M
-    env_file: env/backend.env
+    env_file:
+      - ${BACKEND_ENV_FILE:-env/backend.env}
+      - ${GATEWAY_ENV_FILE:-env/gateway.env}
+    environment:
+      BACKEND_URL: http://127.0.0.1:8000
+      MEDIA_ROOT: /media
+      IMAGE_X_ACCEL_PREFIX: /internal/media/
+    volumes:
+      - media:/media
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost/api/health')"]
       interval: 10s
       timeout: 5s
-      retries: 3
-      start_period: 10s
-
-  worker:
-    <<: *common
-    image: ghcr.io/whw23/mudasky-api:latest
-    env_file: env/worker.env
-    depends_on:
-      db:
-        condition: service_healthy
-    profiles: ["worker"]
+      retries: 6
+      start_period: 20s
 
   db:
     <<: *common
@@ -68,7 +43,7 @@ services:
       resources:
         limits:
           memory: 512M
-    env_file: env/db.env
+    env_file: ${DB_ENV_FILE:-env/db.env}
     command: postgres -c shared_preload_libraries=pg_cron -c cron.database_name=mudasky -c app.build_version=${DB_VERSION:-dev} -c timezone=Asia/Shanghai
     ports:
       - "${DB_EXTERNAL_PORT:-5432}:5432"
@@ -83,3 +58,7 @@ services:
 
 volumes:
   pgdata:
+    # 默认与既有 mudasky_pgdata 完全一致；CI 可通过项目名使用隔离卷。
+    name: ${COMPOSE_PROJECT_NAME:-mudasky}_pgdata
+  media:
+    name: ${COMPOSE_PROJECT_NAME:-mudasky}_media

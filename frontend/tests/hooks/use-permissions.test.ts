@@ -4,20 +4,11 @@
  */
 
 import { describe, it, expect } from 'vitest'
+import { matchesPermission } from '@/hooks/use-permissions'
 import type { User } from '@/types'
 
-/**
- * 模拟 hasPermission 逻辑（与 use-permissions.ts 一致）。
- * 支持通配符匹配：`*`、`admin/*`、`admin/users/*` 等。
- */
 function hasPermission(user: Partial<User> | null, perm: string): boolean {
-  if (!user?.permissions) return false
-  for (const p of user.permissions) {
-    if (p === "*") return true
-    if (p.endsWith("/*") && perm.startsWith(p.slice(0, -1))) return true
-    if (p === perm) return true
-  }
-  return false
+  return matchesPermission(user?.permissions, perm)
 }
 
 /** 模拟 hasAnyPermission 逻辑 */
@@ -58,6 +49,18 @@ describe('权限检查逻辑', () => {
 
     it('admin/* 不匹配非 admin 权限', () => {
       expect(hasPermission(adminWildcardUser, 'portal/profile/view')).toBe(false)
+    })
+
+    it('模块通配符同时匹配模块本身和子路径', () => {
+      const contentAdmin = { permissions: ['admin/web-settings/*'] }
+      expect(hasPermission(contentAdmin, 'admin/web-settings')).toBe(true)
+      expect(hasPermission(contentAdmin, 'admin/web-settings/articles')).toBe(true)
+      expect(hasPermission(contentAdmin, 'admin/users')).toBe(false)
+    })
+
+    it('具体子权限可以访问其父模块', () => {
+      expect(hasPermission(normalUser, 'admin/content')).toBe(true)
+      expect(hasPermission(normalUser, 'admin')).toBe(true)
     })
 
     it('user 为 null 时返回 false', () => {
