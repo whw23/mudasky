@@ -368,7 +368,7 @@ jobs:
 
             # 健康检查必须匹配本次构建，防止旧服务健康造成部署成功假象。
             for i in 1 2 3 4 5 6; do
-              health=$(curl -fsS http://localhost:${GATEWAY_PORT:-80}/api/health) || health=""
+              health=$(curl -fsS --connect-timeout 5 --max-time 15 http://localhost:${GATEWAY_PORT:-80}/api/health) || health=""
               if [[ "$health" == *"\"version\":\"${BUILD_TAG}\""* ]]; then
                 echo "部署成功: ${health}"
                 exit 0
@@ -385,12 +385,30 @@ jobs:
     if: always() && needs.deploy.result == 'success'
     runs-on: ubuntu-latest
     steps:
+      - name: 配置 SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p ${{ secrets.SERVER_PORT }} ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+        env:
+          SSH_AUTH_SOCK: ""
+
       - name: 只读生产冒烟检查（不写入业务数据）
         env:
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
           GATEWAY_PORT: ${{ secrets.GATEWAY_PORT }}
+          SSH_DEST: ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}
+          SSH_PORT: ${{ secrets.SERVER_PORT }}
         run: |
-          BASE_URL="http://${SERVER_HOST}:${GATEWAY_PORT:-80}"
-          curl -fsS "$BASE_URL/api/health"
-          curl -fsS "$BASE_URL/api/version"
-          curl -fsS -o /dev/null "$BASE_URL/"
+          # 网关端口只绑定给服务器本机反代，不要求对公网 runner 开放。
+          ssh -p ${SSH_PORT} -i ~/.ssh/deploy_key ${SSH_DEST} \
+            "GATEWAY_PORT='${GATEWAY_PORT}'" \
+            /bin/bash << 'SMOKE_EOF'
+            set -e
+            BASE_URL="http://127.0.0.1:${GATEWAY_PORT:-80}"
+            curl -fsS --connect-timeout 5 --max-time 15 "$BASE_URL/api/health" < /dev/null
+            echo
+            curl -fsS --connect-timeout 5 --max-time 15 "$BASE_URL/api/version" < /dev/null
+            echo
+            curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null "$BASE_URL/" < /dev/null
+          SMOKE_EOF
